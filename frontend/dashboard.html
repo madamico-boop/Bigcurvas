@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Dashboard | Bigcurvas</title>
+
+    <link
+        rel="stylesheet"
+        href="css/styles.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="css/dashboard.css"
+    >
+    <!-- No dibujar la página hasta que js/marco.js arme el diseño (ver #bc-listo) -->
+    <link rel="expect" href="#bc-listo" blocking="render">
+    <link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/tema.css">
+
+</head>
+
+
+<body class="dashboard-body">
+
+
+    <!-- ========================= -->
+    <!-- SIDEBAR -->
+    <!-- ========================= -->
+
+    <aside class="sidebar">
+
+        <h2>Bigcurvas</h2>
+
+        <nav>
+
+            <a href="dashboard.html">
+                Dashboard
+            </a>
+
+            <a href="inventario.html">
+                Inventario
+            </a>
+
+            <a href="ventas.html">
+                Registrar venta
+            </a>
+
+            <a href="historial.html">
+                Historial de ventas
+            </a>
+
+            <a href="productos.html">
+                Productos
+            </a>
+
+            <a href="clientes.html">
+                Clientes
+            </a>
+
+            <a href="reportes.html">
+                Reportes
+            </a>
+
+        </nav>
+
+    </aside>
+
+
+    <!-- ========================= -->
+    <!-- CONTENIDO -->
+    <!-- ========================= -->
+
+    <main class="dashboard db">
+
+
+        <!-- ENCABEZADO -->
+
+        <header class="db-encabezado">
+
+            <div>
+
+                <p
+                    id="fechaDashboard"
+                    class="db-fecha"
+                ></p>
+
+                <h1 id="saludoDashboard">
+                    Hola 👋
+                </h1>
+
+                <p
+                    id="bienvenidaDashboard"
+                    class="db-subtitulo"
+                >
+                    Cargando resumen...
+                </p>
+
+            </div>
+
+
+            <a
+                href="ventas.html"
+                class="db-boton-principal"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Registrar venta
+            </a>
+
+        </header>
+
+        <!-- Banner de la marca (lo dibuja js/marco.js) -->
+        <div class="bc-banner" data-variante="dashboard"></div>
+
+
+
+        <!-- ========================= -->
+        <!-- DASHBOARD ADMINISTRADOR -->
+        <!-- ========================= -->
+
+        <div
+            id="dashboardAdmin"
+            hidden
+        >
+
+            <section class="db-kpis">
+
+
+                <article class="db-kpi">
+
+                    <div class="db-kpi-icono db-icono-rosa">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </div>
+
+                    <div class="db-kpi-info">
+
+                        <h3>Ventas de hoy</h3>
+
+                        <p
+                            id="ventasHoy"
+                            class="db-kpi-valor"
+                        >
+                            $0
+                        </p>
+
+                        <span class="db-kpi-detalle">
+                            Total vendido hoy
+                        </span>
+
+                    </div>
+
+                </article>
+
+
+                <article class="db-kpi">
+
+                    <div class="db-kpi-icono db-icono-morado">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+                    </div>
+
+                    <div class="db-kpi-info">
+
+                        <h3>Ventas del mes</h3>
+
+                        <p
+                            id="ventasMes"
+                            class="db-kpi-valor"
+                        >
+                            $0
+                        </p>
+
+                        <span
+                            id="detalleMes"
+                            class="db-kpi-detalle"
+                        >
+                            Acumulado del mes
+                        </span>
+
+                    </div>
+
+                </article>
+
+
+                <article class="db-kpi">
+
+                    <div class="db-kpi-icono db-icono-verde">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+                    </div>
+
+                    <div class="db-kpi-info">
+
+                        <h3>Stock total</h3>
+
+                        <p
+                            id="stockTotal"
+                            class="db-kpi-valor"
+                        >
+                            0
+                        </p>
+
+                        <span class="db-kpi-detalle">
+                            Unidades en todas las sucursales
+                        </span>
+
+                    </div>
+
+                </article>
+
+
+                <a
+                    href="inventario.html"
+                    id="tarjetaStockBajo"
+                    class="db-kpi db-kpi-enlace"
+                >
+
+                    <div class="db-kpi-icono db-icono-ambar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                    </div>
+
+                    <div class="db-kpi-info">
+
+                        <h3>Stock bajo</h3>
+
+                        <p
+                            id="stockBajo"
+                            class="db-kpi-valor"
+                        >
+                            0
+                        </p>
+
+                        <span
+                            id="detalleStockBajo"
+                            class="db-kpi-detalle"
+                        >
+                            Variantes bajo el mínimo
+                        </span>
+
+                    </div>
+
+                </a>
+
+
+            </section>
+
+
+            <!-- GRÁFICOS -->
+
+            <section class="db-graficos">
+
+
+                <article class="db-panel db-panel-ancho">
+
+                    <div class="db-panel-encabezado">
+
+                        <div>
+                            <h2>Ventas últimos 7 días</h2>
+                            <p id="totalSemana">Total: $0</p>
+                        </div>
+
+                    </div>
+
+                    <div class="db-grafico">
+
+                        <canvas
+                            id="graficoVentasDias"
+                        ></canvas>
+
+                        <div
+                            class="db-vacio"
+                            id="vacioVentasDias"
+                            hidden
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+                            <strong>Sin ventas en los últimos 7 días</strong>
+                            <span>Cuando registres ventas, aquí verás cómo evolucionan.</span>
+                        </div>
+
+                    </div>
+
+                </article>
+
+
+                <article class="db-panel">
+
+                    <div class="db-panel-encabezado">
+
+                        <div>
+                            <h2>Ventas por sucursal</h2>
+                            <p>Mes actual</p>
+                        </div>
+
+                    </div>
+
+                    <div class="db-grafico db-grafico-dona">
+
+                        <canvas
+                            id="graficoSucursales"
+                        ></canvas>
+
+                        <div
+                            class="db-vacio"
+                            id="vacioSucursales"
+                            hidden
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>
+                            <strong>Sin ventas este mes</strong>
+                            <span>Aún no hay ventas por sucursal.</span>
+                        </div>
+
+                    </div>
+
+                </article>
+
+
+            </section>
+
+
+            <article class="db-panel">
+
+                <div class="db-panel-encabezado">
+
+                    <div>
+                        <h2>Productos más vendidos</h2>
+                        <p>Top 5 del mes por unidades</p>
+                    </div>
+
+                    <a
+                        href="reportes.html"
+                        class="db-enlace-secundario"
+                    >
+                        Ver reportes →
+                    </a>
+
+                </div>
+
+                <div class="db-grafico db-grafico-bajo">
+
+                    <canvas
+                        id="graficoProductos"
+                    ></canvas>
+
+                    <div
+                        class="db-vacio"
+                        id="vacioProductos"
+                        hidden
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+                        <strong>Aún no hay productos vendidos este mes</strong>
+                        <span>El ranking aparecerá con las primeras ventas.</span>
+                    </div>
+
+                </div>
+
+            </article>
+
+
+        </div>
+
+
+        <!-- ========================= -->
+        <!-- DASHBOARD VENDEDORA -->
+        <!-- ========================= -->
+
+        <div
+            id="dashboardVendedora"
+            hidden
+        >
+
+            <section class="db-kpis db-kpis-3">
+
+
+                <article class="db-kpi">
+
+                    <div class="db-kpi-icono db-icono-rosa">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </div>
+
+                    <div class="db-kpi-info">
+
+                        <h3>Mis ventas de hoy</h3>
+
+                        <p
+                            id="ventasHoyVendedora"
+                            class="db-kpi-valor"
+                        >
+                            $0
+                        </p>
+
+                        <span class="db-kpi-detalle">
+                            Total vendido por ti hoy
+                        </span>
+
+                    </div>
+
+                </article>
+
+
+                <article class="db-kpi">
+
+                    <div class="db-kpi-icono db-icono-morado">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+                    </div>
+
+                    <div class="db-kpi-info">
+
+                        <h3>Ventas registradas hoy</h3>
+
+                        <p
+                            id="cantidadVentasVendedora"
+                            class="db-kpi-valor"
+                        >
+                            0
+                        </p>
+
+                        <span class="db-kpi-detalle">
+                            Boletas emitidas hoy
+                        </span>
+
+                    </div>
+
+                </article>
+
+
+                <a
+                    href="inventario.html"
+                    id="tarjetaStockBajoVendedora"
+                    class="db-kpi db-kpi-enlace"
+                >
+
+                    <div class="db-kpi-icono db-icono-ambar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                    </div>
+
+                    <div class="db-kpi-info">
+
+                        <h3>Productos con stock bajo</h3>
+
+                        <p
+                            id="stockBajoVendedora"
+                            class="db-kpi-valor"
+                        >
+                            0
+                        </p>
+
+                        <span
+                            id="detalleStockBajoVendedora"
+                            class="db-kpi-detalle"
+                        >
+                            Variantes bajo el mínimo
+                        </span>
+
+                    </div>
+
+                </a>
+
+
+            </section>
+
+
+            <!-- ACCIÓN RÁPIDA -->
+
+            <section class="db-accion">
+
+                <div>
+
+                    <h2>¿Lista para vender?</h2>
+
+                    <p>
+                        Registra una venta y el stock se descuenta automáticamente.
+                    </p>
+
+                </div>
+
+                <a
+                    href="ventas.html"
+                    class="db-boton-claro"
+                >
+                    Registrar nueva venta →
+                </a>
+
+            </section>
+
+
+            <!-- ÚLTIMAS VENTAS -->
+
+            <article class="db-panel">
+
+                <div class="db-panel-encabezado">
+
+                    <div>
+                        <h2>Mis últimas ventas</h2>
+                        <p>Las 5 más recientes</p>
+                    </div>
+
+                    <a
+                        href="historial.html"
+                        class="db-enlace-secundario"
+                    >
+                        Ver historial →
+                    </a>
+
+                </div>
+
+
+                <div class="db-tabla-contenedor">
+
+                    <table class="db-tabla">
+
+                        <thead>
+
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Cliente</th>
+                                <th>Sucursal</th>
+                                <th class="db-derecha">Total</th>
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody
+                            id="ultimasVentasVendedora"
+                        >
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </article>
+
+
+        </div>
+
+
+    </main>
+
+
+    <!-- ========================= -->
+    <!-- SCRIPTS -->
+    <!-- ========================= -->
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"
+    ></script>
+
+    <script src="js/marca.js"></script>
+    <script src="js/marco.js"></script>
+    <div id="bc-listo" hidden></div>
+    <script src="js/dashboard.js"></script>
+    <script src="js/sesion.js"></script>
+
+
+</body>
+
+</html>

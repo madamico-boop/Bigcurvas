@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Historial de ventas | Bigcurvas</title>
+
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/historial.css">
+    <!-- No dibujar la página hasta que js/marco.js arme el diseño (ver #bc-listo) -->
+    <link rel="expect" href="#bc-listo" blocking="render">
+    <link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/tema.css">
+</head>
+
+<body class="dashboard-body">
+
+    <aside class="sidebar">
+
+        <h2>Bigcurvas</h2>
+
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="inventario.html">Inventario</a>
+            <a href="ventas.html">Registrar venta</a>
+            <a href="historial.html">Historial de ventas</a>
+            <a href="productos.html">Productos</a>
+            <a href="clientes.html">Clientes</a>
+            <a href="reportes.html">Reportes</a>
+        </nav>
+
+    </aside>
+
+    <main class="dashboard his">
+
+        <!-- ========================= -->
+        <!-- ENCABEZADO -->
+        <!-- ========================= -->
+
+        <header class="his-encabezado">
+
+            <div>
+                <h1>Historial de ventas</h1>
+                <p class="his-subtitulo">Consulta y revisa todas las ventas registradas.</p>
+            </div>
+
+            <a href="ventas.html" class="his-boton-principal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Nueva venta
+            </a>
+
+        </header>
+
+
+        <!-- ========================= -->
+        <!-- RESUMEN -->
+        <!-- ========================= -->
+
+        <section class="his-resumen">
+
+            <article class="his-kpi">
+                <span class="his-kpi-icono his-icono-rosa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+                </span>
+                <div>
+                    <span class="his-kpi-titulo">Ventas encontradas</span>
+                    <strong id="cantidadVentasHistorial">0</strong>
+                </div>
+            </article>
+
+            <article class="his-kpi">
+                <span class="his-kpi-icono his-icono-verde">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </span>
+                <div>
+                    <span class="his-kpi-titulo">Total vendido</span>
+                    <strong id="totalHistorial">$0</strong>
+                </div>
+            </article>
+
+            <article class="his-kpi">
+                <span class="his-kpi-icono his-icono-morado">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+                </span>
+                <div>
+                    <span class="his-kpi-titulo">Ticket promedio</span>
+                    <strong id="ticketPromedioHistorial">$0</strong>
+                </div>
+            </article>
+
+            <button type="button" class="his-kpi his-kpi-boton" id="kpiPendientes" title="Ver solo ventas pendientes de pago">
+                <span class="his-kpi-icono his-icono-ambar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <div>
+                    <span class="his-kpi-titulo">Pendientes de pago</span>
+                    <strong id="pendientesHistorial">0</strong>
+                    <span class="his-kpi-detalle" id="montoPendienteHistorial">$0 por cobrar</span>
+                </div>
+            </button>
+
+        </section>
+
+
+        <!-- ========================= -->
+        <!-- FILTROS -->
+        <!-- ========================= -->
+
+        <section class="filtros-historial his-filtros">
+
+            <div class="his-filtros-fila">
+
+                <div class="campo-filtro campo-filtro-busqueda his-campo his-campo-busqueda">
+                    <label for="buscarVenta">Buscar venta</label>
+                    <div class="his-input-icono">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <input
+                            type="search"
+                            id="buscarVenta"
+                            placeholder="N° de venta o cliente"
+                            autocomplete="off"
+                        >
+                    </div>
+                </div>
+
+                <div class="campo-filtro his-campo">
+                    <label for="filtroDesde">Desde</label>
+                    <input type="date" id="filtroDesde">
+                </div>
+
+                <div class="campo-filtro his-campo">
+                    <label for="filtroHasta">Hasta</label>
+                    <input type="date" id="filtroHasta">
+                </div>
+
+            </div>
+
+            <div class="his-periodos" role="group" aria-label="Periodos rápidos">
+                <span>Período:</span>
+                <button type="button" data-periodo="hoy">Hoy</button>
+                <button type="button" data-periodo="7">Últimos 7 días</button>
+                <button type="button" data-periodo="mes">Este mes</button>
+                <button type="button" data-periodo="todo" class="activo">Todo</button>
+            </div>
+
+            <div class="his-filtros-fila his-filtros-selects">
+
+                <div class="campo-filtro his-campo">
+                    <label for="filtroSucursalHistorial">Sucursal</label>
+                    <select id="filtroSucursalHistorial">
+                        <option value="">Todas las sucursales</option>
+                    </select>
+                </div>
+
+                <div class="campo-filtro his-campo">
+                    <label for="filtroClienteHistorial">Cliente</label>
+                    <select id="filtroClienteHistorial">
+                        <option value="">Todos los clientes</option>
+                    </select>
+                </div>
+
+                <div class="campo-filtro his-campo">
+                    <label for="filtroCanalHistorial">Canal</label>
+                    <select id="filtroCanalHistorial">
+                        <option value="">Todos los canales</option>
+                        <option value="Local">Local</option>
+                        <option value="Online">Online</option>
+                    </select>
+                </div>
+
+                <div class="campo-filtro his-campo">
+                    <label for="filtroEstadoPagoHistorial">Estado de pago</label>
+                    <select id="filtroEstadoPagoHistorial">
+                        <option value="">Todos</option>
+                        <option value="Pagado">Pagado</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Anulada">Anulada</option>
+                    </select>
+                </div>
+
+                <button
+                    type="button"
+                    id="limpiarFiltrosHistorial"
+                    class="boton-secundario his-boton-limpiar"
+                >
+                    Limpiar filtros
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ========================= -->
+        <!-- TABLA -->
+        <!-- ========================= -->
+
+        <section class="his-panel">
+
+            <div class="tabla-responsive">
+
+                <table class="inventory-table his-tabla">
+
+                    <thead>
+                        <tr>
+                            <th>N° venta</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Sucursal</th>
+                            <th>Canal</th>
+                            <th>Estado</th>
+                            <th class="his-derecha">Total</th>
+                            <th class="his-derecha">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tablaVentas">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ========================= -->
+    <!-- DETALLE DE VENTA (VENTANA) -->
+    <!-- ========================= -->
+
+    <section
+        id="detalleVentaSection"
+        class="detalle-venta-card his-modal-fondo"
+        hidden
+    >
+
+        <div class="his-modal" role="dialog" aria-modal="true" aria-labelledby="tituloDetalleVenta">
+
+            <div class="detalle-venta-header his-modal-encabezado">
+
+                <div>
+                    <h2 id="tituloDetalleVenta">Detalle de venta</h2>
+                    <p id="resumenDetalleVenta"></p>
+                </div>
+
+                <button
+                    type="button"
+                    id="cerrarDetalleVenta"
+                    class="his-modal-cerrar"
+                    aria-label="Cerrar"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+
+            </div>
+
+            <div class="detalle-venta-datos his-detalle-datos">
+
+                <div>
+                    <span>Cliente</span>
+                    <strong id="detalleCliente">-</strong>
+                </div>
+
+                <div>
+                    <span>Sucursal</span>
+                    <strong id="detalleSucursal">-</strong>
+                </div>
+
+                <div>
+                    <span>Canal</span>
+                    <strong id="detalleCanal">-</strong>
+                </div>
+
+                <div>
+                    <span>Estado</span>
+                    <strong id="detalleEstado">-</strong>
+                </div>
+
+            </div>
+
+            <!-- Estado del pago (lo llena js/historial.js) -->
+            <div id="detallePagoInfo" class="his-pago-info"></div>
+            <div class="tabla-responsive">
+
+                <table class="inventory-table tabla-detalle-venta his-tabla-detalle">
+
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Color</th>
+                            <th>Talla</th>
+                            <th>Cant.</th>
+                            <th class="his-derecha">Precio</th>
+                            <th class="his-derecha">Subtotal</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tablaDetalleVenta">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="detalle-venta-total his-detalle-total">
+                <span>Total de la venta</span>
+                <strong id="detalleTotal">$0</strong>
+            </div>
+
+            
+            <!-- Botón anular (solo administradores, lo muestra js/historial.js) -->
+            <div id="detalleAnularZona" class="his-anular-zona" hidden>
+                <button type="button" id="botonAnularDetalle" class="his-boton-anular">
+                    Anular venta
+                </button>
+            </div>
+
+        </div>
+
+
+    </section>
+    
+        <!-- =========================
+         ANULAR VENTA
+    ========================== -->
+
+    <section
+        id="anularVentaSection"
+        class="his-modal-fondo his-confirmar-fondo"
+        hidden
+    >
+
+        <div class="his-modal his-confirmar" role="dialog" aria-modal="true" aria-labelledby="tituloAnularVenta">
+
+            <div class="his-confirmar-icono his-icono-anular" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
+            </div>
+
+            <h2 id="tituloAnularVenta">¿Anular esta venta?</h2>
+
+            <p id="textoAnularVenta"></p>
+
+            <p class="his-confirmar-nota">
+                Los productos vuelven al stock de la sucursal y la venta deja de contar en reportes. La venta no se borra: queda en el historial como anulada. Este cambio no se puede deshacer.
+            </p>
+
+            <label for="motivoAnulacion" class="his-motivo-label">
+                Motivo de la anulación
+            </label>
+
+            <textarea
+                id="motivoAnulacion"
+                class="his-motivo"
+                rows="3"
+                maxlength="300"
+                placeholder="Ej: se registró la talla equivocada"
+            ></textarea>
+
+            <p id="errorAnulacion" class="his-motivo-error" hidden></p>
+
+            <div class="his-confirmar-botones">
+
+                <button type="button" id="cancelarAnulacion" class="his-boton-secundario">
+                    Cancelar
+                </button>
+
+                <button type="button" id="aceptarAnulacion" class="his-boton-anular-confirmar">
+                    Sí, anular venta
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =========================
+        CONFIRMAR PAGO
+    ========================== -->
+
+    <section
+        id="confirmarPagoSection"
+        class="his-modal-fondo his-confirmar-fondo"
+        hidden
+    >
+
+        <div class="his-modal his-confirmar" role="dialog" aria-modal="true" aria-labelledby="tituloConfirmarPago">
+
+            <div class="his-confirmar-icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><path d="m8 15 2 2 4-4"/></svg>
+            </div>
+
+            <h2 id="tituloConfirmarPago">¿Marcar como pagada?</h2>
+
+            <p id="textoConfirmarPago"></p>
+
+            <p class="his-confirmar-nota">
+                Se guardará la fecha y hora de hoy como fecha de pago. Este cambio no se puede deshacer.
+            </p>
+
+            <div class="his-confirmar-botones">
+
+                <button type="button" id="cancelarPago" class="his-boton-secundario">
+                    Cancelar
+                </button>
+
+                <button type="button" id="aceptarPago" class="his-boton-pagar">
+                    Sí, ya está pagada
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <script src="js/marca.js"></script>
+    <script src="js/marco.js"></script>
+    <div id="bc-listo" hidden></div>
+    <script src="js/historial.js"></script>
+    <script src="js/historial-ui.js"></script>
+    <script src="js/sesion.js"></script>
+
+</body>
+</html>

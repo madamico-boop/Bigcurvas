@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Iniciar sesión | Bigcurvas</title>
+
+    <link
+        rel="stylesheet"
+        href="css/styles.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="css/login.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="css/tema.css"
+    >
+
+</head>
+
+
+<body class="login-page">
+
+    <div class="login-layout">
+
+        <!-- =========================
+             PANEL DE MARCA
+        ========================== -->
+
+        <section class="login-marca" aria-hidden="true">
+
+            <!-- La escena rosada la dibuja js/marca.js -->
+            <div class="login-escena" id="loginEscena"></div>
+
+            <div class="login-marca-contenido">
+
+                <p class="login-marca-titulo">
+                    Moda plus size
+                    <span>para mujeres reales <i>♡</i></span>
+                </p>
+
+                <ul class="login-insignias">
+                    <li><span id="insigniaEstilo"></span>Con estilo</li>
+                    <li><span id="insigniaSeguridad"></span>Con seguridad</li>
+                    <li><span id="insigniaTu"></span>Siempre tú</li>
+                </ul>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             FORMULARIO
+        ========================== -->
+
+        <main class="login-panel">
+
+            <div class="login-tarjeta">
+
+                <div class="login-logo-bc" id="loginLogo"></div>
+
+                <p class="login-sistema">Sistema de Gestión</p>
+
+                <h2 class="login-titulo">
+                    Iniciar sesión
+                </h2>
+
+                <p class="login-subtitulo">
+                    Gestión de inventario y ventas
+                </p>
+
+
+                <form id="loginForm" novalidate>
+
+                    <div class="login-campo">
+
+                        <label for="correo">
+                            Correo
+                        </label>
+
+                        <div class="login-input">
+
+                            <svg class="login-input-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+
+                            <input
+                                type="email"
+                                id="correo"
+                                placeholder="nombre@bigcurvas.cl"
+                                required
+                                autocomplete="email"
+                                autofocus
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="login-campo">
+
+                        <label for="password">
+                            Contraseña
+                        </label>
+
+                        <div class="login-input">
+
+                            <svg class="login-input-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+
+                            <input
+                                type="password"
+                                id="password"
+                                placeholder="Tu contraseña"
+                                required
+                                autocomplete="current-password"
+                            >
+
+                            <button
+                                type="button"
+                                id="togglePassword"
+                                class="login-toggle"
+                                aria-label="Mostrar contraseña"
+                                title="Mostrar contraseña"
+                            >
+                                <svg id="iconoOjo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <p
+                        id="mensajeLogin"
+                        class="login-mensaje"
+                        role="alert"
+                        aria-live="polite"
+                    ></p>
+
+
+                    <button
+                        type="submit"
+                        id="botonLogin"
+                        class="login-boton"
+                    >
+                        <span class="login-spinner" aria-hidden="true"></span>
+                        <span class="login-boton-texto">Iniciar sesión</span>
+                    </button>
+
+                </form>
+
+
+                <p class="login-ayuda">
+                    ¿Olvidaste tu contraseña? Pídele a un administrador que la restablezca.
+                </p>
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <script src="js/marca.js"></script>
+
+    <script>
+        // Dibuja la escena, el logo y los íconos del login
+        document.getElementById('loginEscena').innerHTML = BCMarca.escenaTienda('login');
+        document.getElementById('loginLogo').innerHTML = BCMarca.logo('oscuro');
+        document.getElementById('insigniaEstilo').innerHTML = BCMarca.icono('corona');
+        document.getElementById('insigniaSeguridad').innerHTML = BCMarca.icono('escudo');
+        document.getElementById('insigniaTu').innerHTML = BCMarca.icono('corazon');
+    </script>
+
+    <script src="js/login.js"></script>
+
+</body>
+
+</html>

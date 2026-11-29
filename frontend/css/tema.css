@@ -1,0 +1,778 @@
+/* =========================================
+   TEMA BIGCURVAS (estilo de los mockups)
+   Se carga en todas las páginas DESPUÉS de
+   styles.css y del CSS propio de cada página.
+========================================= */
+
+
+/* =========================================
+   CAMBIO DE PÁGINA SIN PARPADEO
+   Cada página tiene en su <head>:
+   <link rel="expect" href="#bc-listo" blocking="render">
+   y el <div id="bc-listo"> va justo después de js/marco.js.
+   Así el navegador sigue mostrando la página anterior
+   hasta que el diseño nuevo está armado, y luego pasa
+   a la nueva con un fundido suave (Chrome / Edge).
+========================================= */
+
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.15s;
+}
+
+html {
+    background-color: #faf6f7;
+}
+
+
+/* =========================================
+   FUENTES (guardadas en /fonts, funcionan sin internet)
+========================================= */
+
+@font-face {
+    font-family: "Playfair Display";
+    src: url("../fonts/playfair-display-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Playfair Display";
+    src: url("../fonts/playfair-display-latin-400-italic.woff2") format("woff2");
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Playfair Display";
+    src: url("../fonts/playfair-display-latin-600-normal.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Playfair Display";
+    src: url("../fonts/playfair-display-latin-700-normal.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Great Vibes";
+    src: url("../fonts/great-vibes-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+
+/* =========================================
+   PALETA
+========================================= */
+
+:root {
+    --color-principal: #e0567a;
+    --color-principal-hover: #c8466a;
+    --color-principal-suave: #fde8ee;
+    --color-rosa-claro: #f9cdd8;
+
+    --color-fondo: #faf6f7;
+    --color-texto: #2a2226;
+    --color-texto-secundario: #7a6f74;
+    --color-borde: #efe4e8;
+    --color-tabla-header: #faf1f4;
+
+    --color-sidebar-oscuro: #1c1a1c;
+
+    --fuente-titulos: "Playfair Display", Georgia, "Times New Roman", serif;
+    --fuente-script: "Great Vibes", "Brush Script MT", cursive;
+}
+
+body.bc-tema {
+    background-color: var(--color-fondo);
+}
+
+
+/* =========================================
+   TÍTULOS CON TIPOGRAFÍA ELEGANTE
+========================================= */
+
+.bc-tema main h1 {
+    font-family: var(--fuente-titulos);
+    font-weight: 600;
+    font-size: 36px;
+    letter-spacing: -0.2px;
+    color: var(--color-texto);
+}
+
+.bc-titulo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.bc-titulo-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 50px;
+    height: 50px;
+
+    color: var(--color-principal);
+    background: var(--color-principal-suave);
+    border-radius: 14px;
+}
+
+.bc-titulo-icono .bc-icono {
+    width: 26px;
+    height: 26px;
+}
+
+
+/* =========================================
+   SIDEBAR OSCURO
+========================================= */
+
+.bc-tema .sidebar {
+    width: 260px;
+    min-width: 260px;
+    padding: 22px 16px 18px;
+
+    color: #ece6e8;
+    background: var(--color-sidebar-oscuro);
+    border-right: none;
+    box-shadow: none;
+
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.bc-tema .sidebar::-webkit-scrollbar {
+    display: none;
+}
+
+.bc-marca {
+    display: block;
+    margin: 0 auto 26px;
+    padding: 0 6px;
+}
+
+.bc-marca .bc-logo {
+    display: block;
+    width: 100%;
+    max-width: 200px;
+    height: auto;
+    margin: 0 auto;
+}
+
+.bc-tema .sidebar nav {
+    gap: 6px;
+}
+
+.bc-tema .sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    padding: 12px 18px;
+
+    font-size: 16px;
+    font-weight: 500;
+
+    color: #ece6e8;
+    background: transparent;
+    border-radius: 14px;
+}
+
+.bc-tema .sidebar nav a .bc-icono {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    stroke-width: 1.6;
+}
+
+.bc-tema .sidebar nav a:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.07);
+    transform: none;
+}
+
+.bc-tema .sidebar nav a.bc-activo,
+.bc-tema .sidebar nav a.bc-activo:hover {
+    font-weight: 700;
+    color: #1c1a1c;
+    background: var(--color-rosa-claro);
+}
+
+.bc-tema .sidebar nav a.bc-activo .bc-icono {
+    fill: #1c1a1c;
+    fill-opacity: 0.12;
+    stroke-width: 2;
+}
+
+/* El botón antiguo de cerrar sesión pasa al menú del usuario */
+.bc-tema #botonCerrarSesion {
+    display: none;
+}
+
+/* =========================================
+   BARRA SUPERIOR
+========================================= */
+
+.bc-tema main.dashboard {
+    padding-top: 0;
+}
+
+.bc-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    margin: 0 -42px 28px;
+    padding: 12px 42px;
+
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--color-borde);
+}
+
+.bc-buscador {
+    position: relative;
+    flex: 1;
+    max-width: 600px;
+}
+
+.bc-buscador > .bc-icono {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    color: #4a4045;
+    pointer-events: none;
+}
+
+.bc-tema .bc-buscador input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 46px;
+    margin: 0;
+    padding: 0 100px 0 48px;
+
+    font-size: 15px;
+
+    background: #ffffff;
+    border: 1.5px solid #e6dde1;
+    border-radius: 12px;
+}
+
+.bc-tema .bc-buscador input:focus {
+    border-color: var(--color-principal);
+    box-shadow: 0 0 0 4px rgba(224, 86, 122, 0.12);
+}
+
+.bc-buscador kbd {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    padding: 4px 9px;
+
+    font-family: inherit;
+    font-size: 12px;
+    color: #6f666b;
+
+    background: #f4eef0;
+    border-radius: 7px;
+    pointer-events: none;
+}
+
+.bc-resultados {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+
+    max-height: 380px;
+    overflow-y: auto;
+    padding: 8px;
+
+    background: #ffffff;
+    border: 1px solid var(--color-borde);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(42, 34, 38, 0.15);
+}
+
+.bc-resultados[hidden] {
+    display: none;
+}
+
+.bc-tema .bc-resultado {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 12px;
+    align-items: center;
+
+    padding: 10px 12px;
+
+    text-decoration: none;
+    color: var(--color-texto);
+    border-radius: 10px;
+}
+
+.bc-tema .bc-resultado:hover {
+    color: var(--color-texto);
+    background: var(--color-principal-suave);
+}
+
+.bc-resultado-tipo {
+    grid-row: span 2;
+    padding: 4px 9px;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    color: var(--color-principal);
+    background: var(--color-principal-suave);
+    border-radius: 999px;
+}
+
+.bc-resultado strong {
+    font-size: 14px;
+}
+
+.bc-resultado small {
+    font-size: 12px;
+    color: var(--color-texto-secundario);
+}
+
+.bc-sin-resultados {
+    margin: 0;
+    padding: 14px;
+    font-size: 14px;
+    color: var(--color-texto-secundario);
+}
+
+.bc-topbar-derecha {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
+}
+
+.bc-tema .bc-campana {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    color: #2a2226;
+    border-radius: 12px;
+    text-decoration: none;
+}
+
+.bc-tema .bc-campana:hover {
+    color: var(--color-principal);
+    background: var(--color-principal-suave);
+}
+
+.bc-campana .bc-icono {
+    width: 24px;
+    height: 24px;
+}
+
+.bc-campana-numero {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    box-sizing: border-box;
+
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 19px;
+    text-align: center;
+
+    color: #ffffff;
+    background: var(--color-principal);
+    border: 2px solid #ffffff;
+    border-radius: 999px;
+}
+
+.bc-campana-numero[hidden] {
+    display: none;
+}
+
+.bc-separador {
+    width: 1px;
+    height: 32px;
+    background: var(--color-borde);
+}
+
+.bc-usuario-contenedor {
+    position: relative;
+}
+
+.bc-tema .bc-usuario {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin: 0;
+    padding: 4px 6px 4px 4px;
+
+    text-align: left;
+    color: var(--color-texto);
+    background: transparent;
+    border: none;
+    border-radius: 14px;
+    box-shadow: none;
+}
+
+.bc-tema .bc-usuario:hover {
+    color: var(--color-texto);
+    background: #f6eff2;
+    box-shadow: none;
+}
+
+.bc-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 44px;
+    height: 44px;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    color: #ffffff;
+    background: linear-gradient(135deg, #f19ab0 0%, #e0567a 100%);
+    border-radius: 50%;
+}
+
+.bc-usuario-textos {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.bc-usuario-textos strong {
+    font-size: 16px;
+}
+
+.bc-usuario-textos small {
+    font-size: 13px;
+    color: var(--color-texto-secundario);
+}
+
+.bc-flecha {
+    width: 18px;
+    height: 18px;
+}
+
+.bc-menu-usuario {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+
+    min-width: 220px;
+    padding: 8px;
+
+    background: #ffffff;
+    border: 1px solid var(--color-borde);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(42, 34, 38, 0.15);
+}
+
+.bc-menu-usuario[hidden] {
+    display: none;
+}
+
+.bc-menu-correo {
+    margin: 0 0 6px;
+    padding: 8px 10px;
+
+    font-size: 13px;
+    color: var(--color-texto-secundario);
+    border-bottom: 1px solid var(--color-borde);
+}
+
+.bc-tema .bc-menu-usuario button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: 100%;
+    margin: 0;
+    padding: 10px;
+
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+
+    color: #b74444;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+.bc-tema .bc-menu-usuario button:hover {
+    background: #fbeeee;
+    box-shadow: none;
+}
+
+.bc-menu-usuario .bc-icono {
+    width: 18px;
+    height: 18px;
+}
+
+
+/* =========================================
+   BANNER ROSADO
+========================================= */
+
+.bc-banner {
+    display: grid;
+    grid-template-columns: minmax(300px, 0.85fr) 1.6fr;
+
+    height: 165px;
+    margin-bottom: 20px;
+    overflow: hidden;
+
+    background: linear-gradient(90deg, #fde3ea 0%, #fbd6df 100%);
+    border-radius: 18px;
+}
+
+.bc-banner-texto {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+
+    padding: 0 26px 0 40px;
+}
+
+.bc-banner-titulo {
+    margin: 0;
+
+    font-family: var(--fuente-titulos);
+    font-size: 36px;
+    line-height: 1.12;
+    color: #2a2226;
+}
+
+.bc-banner-titulo em {
+    font-family: var(--fuente-script);
+    font-size: 44px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.bc-banner-corazon {
+    font-size: 38px;
+    color: #2a2226;
+}
+
+.bc-banner-lemas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+
+    margin: 0;
+
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    color: #3d3236;
+}
+
+.bc-banner-lemas i {
+    font-style: normal;
+    letter-spacing: 0;
+    color: var(--color-principal);
+}
+
+.bc-banner-escena {
+    position: relative;
+    overflow: hidden;
+}
+
+.bc-banner-escena .bc-escena {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.bc-banner-tarjeta {
+    position: absolute;
+    right: 26px;
+    bottom: 22px;
+
+    padding: 14px 22px;
+
+    font-family: var(--fuente-titulos);
+    font-size: 19px;
+    line-height: 1.2;
+    color: #2a2226;
+
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(80, 30, 50, 0.12);
+}
+
+.bc-banner-tarjeta span {
+    color: var(--color-principal);
+}
+
+
+/* =========================================
+   AJUSTES GENERALES DEL TEMA
+========================================= */
+
+/* Íconos de tarjetas en círculos rosados, como en los mockups */
+.bc-tema [class*="-kpi-icono"],
+.bc-tema .db-kpi-icono,
+.bc-tema .inv-resumen-icono {
+    border-radius: 50%;
+}
+
+.bc-tema main input:focus,
+.bc-tema main select:focus,
+.bc-tema main textarea:focus {
+    border-color: var(--color-principal);
+    box-shadow: 0 0 0 4px rgba(224, 86, 122, 0.12);
+    outline: none;
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1180px) {
+
+    .bc-tema .sidebar {
+        width: 86px;
+        min-width: 86px;
+        padding: 18px 12px;
+    }
+
+    .bc-marca {
+        margin-bottom: 18px;
+        padding: 0;
+    }
+
+    .bc-tema .sidebar nav a {
+        justify-content: center;
+        padding: 12px;
+    }
+
+    .bc-tema .sidebar nav a span {
+        display: none;
+    }
+
+    .bc-banner {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .bc-usuario-textos,
+    .bc-flecha {
+        display: none;
+    }
+}
+
+@media (max-width: 900px) {
+
+    .bc-tema .sidebar {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        min-height: 0;
+        padding: 10px 14px;
+
+        position: relative;
+        overflow-x: auto;
+    }
+
+    .bc-marca {
+        flex-shrink: 0;
+        width: 64px;
+        margin: 0;
+    }
+
+    .bc-tema .sidebar nav {
+        flex-direction: row;
+        flex-wrap: nowrap;
+    }
+
+    .bc-topbar {
+        margin: 0 -22px 20px;
+        padding: 10px 22px;
+    }
+}
+
+@media (max-width: 650px) {
+
+    .bc-topbar {
+        margin: 0 -15px 18px;
+        padding: 10px 15px;
+    }
+}
+
+@media (max-width: 760px) {
+
+    .bc-buscador kbd {
+        display: none;
+    }
+
+    .bc-tema .bc-buscador input {
+        padding-right: 14px;
+    }
+
+    .bc-banner {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+
+    .bc-banner-texto {
+        padding: 24px;
+    }
+
+    .bc-banner-escena {
+        display: none;
+    }
+}

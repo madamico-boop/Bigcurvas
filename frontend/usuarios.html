@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Usuarios | Bigcurvas</title>
+
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/usuarios.css">
+    <!-- No dibujar la página hasta que js/marco.js arme el diseño (ver #bc-listo) -->
+    <link rel="expect" href="#bc-listo" blocking="render">
+    <link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/tema.css">
+</head>
+
+<body class="dashboard-body">
+
+    <aside class="sidebar">
+
+        <h2>Bigcurvas</h2>
+
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="inventario.html">Inventario</a>
+            <a href="ventas.html">Registrar venta</a>
+            <a href="historial.html">Historial de ventas</a>
+            <a href="productos.html">Productos</a>
+            <a href="clientes.html">Clientes</a>
+            <a href="reportes.html">Reportes</a>
+            <a href="usuarios.html" id="enlaceUsuarios">Usuarios</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="dashboard usu">
+
+        <!-- ========================= -->
+        <!-- ENCABEZADO -->
+        <!-- ========================= -->
+
+        <header class="usu-encabezado">
+
+            <div>
+                <h1>Usuarios</h1>
+                <p class="usu-subtitulo">Cuentas que pueden entrar al sistema y sus permisos.</p>
+            </div>
+
+            <button type="button" id="abrirNuevoUsuario" class="usu-boton-principal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Nuevo usuario
+            </button>
+
+        </header>
+
+
+        <!-- ========================= -->
+        <!-- RESUMEN -->
+        <!-- ========================= -->
+
+        <section class="usu-resumen">
+
+            <button type="button" class="usu-kpi" data-filtro="filtroEstadoUsuario" data-valor="">
+                <span class="usu-kpi-icono usu-icono-rosa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <span class="usu-kpi-texto">
+                    <span class="usu-kpi-titulo">Usuarios</span>
+                    <strong id="kpiTotalUsuarios">0</strong>
+                </span>
+            </button>
+
+            <button type="button" class="usu-kpi" data-filtro="filtroRolUsuario" data-valor="administrador">
+                <span class="usu-kpi-icono usu-icono-morado">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <span class="usu-kpi-texto">
+                    <span class="usu-kpi-titulo">Administradores</span>
+                    <strong id="kpiAdministradores">0</strong>
+                </span>
+            </button>
+
+            <button type="button" class="usu-kpi" data-filtro="filtroRolUsuario" data-valor="vendedora">
+                <span class="usu-kpi-icono usu-icono-verde">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>
+                </span>
+                <span class="usu-kpi-texto">
+                    <span class="usu-kpi-titulo">Vendedoras</span>
+                    <strong id="kpiVendedoras">0</strong>
+                </span>
+            </button>
+
+            <button type="button" class="usu-kpi" data-filtro="filtroEstadoUsuario" data-valor="inactivo">
+                <span class="usu-kpi-icono usu-icono-gris">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>
+                </span>
+                <span class="usu-kpi-texto">
+                    <span class="usu-kpi-titulo">Inactivos</span>
+                    <strong id="kpiUsuariosInactivos">0</strong>
+                </span>
+            </button>
+
+        </section>
+
+
+        <!-- ========================= -->
+        <!-- FILTROS -->
+        <!-- ========================= -->
+
+        <section class="filtros-usuarios usu-filtros">
+
+            <div class="campo-filtro campo-filtro-busqueda usu-campo">
+                <label for="buscarUsuario">Buscar usuario</label>
+                <div class="usu-input-icono">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input
+                        type="search"
+                        id="buscarUsuario"
+                        placeholder="Nombre o correo"
+                        autocomplete="off"
+                    >
+                </div>
+            </div>
+
+            <div class="campo-filtro usu-campo">
+                <label for="filtroRolUsuario">Rol</label>
+                <select id="filtroRolUsuario">
+                    <option value="">Todos</option>
+                    <option value="administrador">Administrador</option>
+                    <option value="vendedora">Vendedora</option>
+                </select>
+            </div>
+
+            <div class="campo-filtro usu-campo">
+                <label for="filtroEstadoUsuario">Estado</label>
+                <select id="filtroEstadoUsuario">
+                    <option value="">Todos</option>
+                    <option value="activo">Activos</option>
+                    <option value="inactivo">Inactivos</option>
+                </select>
+            </div>
+
+            <button
+                type="button"
+                id="limpiarFiltrosUsuarios"
+                class="boton-secundario usu-boton-limpiar"
+            >
+                Limpiar filtros
+            </button>
+
+        </section>
+
+
+        <!-- ========================= -->
+        <!-- LISTADO -->
+        <!-- ========================= -->
+
+        <section class="usu-panel">
+
+            <div class="usu-panel-encabezado">
+                <h2>Usuarios registrados</h2>
+                <p id="contadorUsuarios" class="usu-contador">0 usuarios</p>
+            </div>
+
+            <div class="tabla-responsive">
+
+                <table class="inventory-table tabla-usuarios usu-tabla">
+
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Correo</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th class="usu-derecha">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tablaUsuarios">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: NUEVO USUARIO                                   -->
+    <!-- ======================================================= -->
+
+    <div id="modalNuevoUsuario" class="usu-modal-fondo" hidden>
+
+        <div class="usu-modal" role="dialog" aria-modal="true" aria-labelledby="tituloNuevoUsuario">
+
+            <div class="usu-modal-encabezado">
+                <div>
+                    <h2 id="tituloNuevoUsuario">Nuevo usuario</h2>
+                    <p>La persona podrá entrar al sistema con este correo y contraseña.</p>
+                </div>
+                <button type="button" class="usu-modal-cerrar" data-cerrar="modalNuevoUsuario" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="usuarioForm" class="usu-form">
+
+                <div class="usu-dos-columnas">
+
+                    <div class="usu-campo-form">
+                        <label for="nombreUsuario">Nombre <span class="usu-requerido">*</span></label>
+                        <input type="text" id="nombreUsuario" maxlength="100" placeholder="Ej: Camila Rojas" required>
+                    </div>
+
+                    <div class="usu-campo-form">
+                        <label for="correoUsuario">Correo <span class="usu-requerido">*</span></label>
+                        <input type="email" id="correoUsuario" maxlength="150" placeholder="nombre@bigcurvas.cl" required>
+                    </div>
+
+                </div>
+
+                <div class="usu-campo-form">
+                    <label for="rolUsuario">Rol <span class="usu-requerido">*</span></label>
+                    <select id="rolUsuario" class="usu-rol-origen" required>
+                        <option value="vendedora">Vendedora</option>
+                        <option value="administrador">Administrador</option>
+                    </select>
+                </div>
+
+                <div class="usu-campo-form">
+                    <label for="passwordUsuario">Contraseña <span class="usu-requerido">*</span></label>
+                    <div class="usu-input-password">
+                        <input type="password" id="passwordUsuario" minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required>
+                        <button type="button" class="usu-ver-password" data-para="passwordUsuario" aria-label="Mostrar contraseña">Ver</button>
+                    </div>
+                </div>
+
+                <p id="mensajeUsuario" class="mensaje-formulario usu-mensaje" role="alert"></p>
+
+                <div class="usu-modal-acciones">
+                    <button type="button" class="usu-boton-cancelar" data-cerrar="modalNuevoUsuario">Cancelar</button>
+                    <button type="submit" class="usu-boton-guardar">Crear usuario</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: EDITAR USUARIO                                  -->
+    <!-- ======================================================= -->
+
+    <section id="editarUsuarioSection" class="usu-modal-fondo" hidden>
+
+        <div class="usu-modal" role="dialog" aria-modal="true" aria-labelledby="tituloEditarUsuario">
+
+            <div class="usu-modal-encabezado">
+                <div>
+                    <h2 id="tituloEditarUsuario">Editar usuario</h2>
+                    <p>Modifica los datos y el rol de la cuenta seleccionada.</p>
+                </div>
+                <button type="button" class="usu-modal-cerrar" data-click="cancelarEdicionUsuario" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="editarUsuarioForm" class="usu-form">
+
+                <div class="usu-dos-columnas">
+
+                    <div class="usu-campo-form">
+                        <label for="editarNombreUsuario">Nombre <span class="usu-requerido">*</span></label>
+                        <input type="text" id="editarNombreUsuario" maxlength="100" required>
+                    </div>
+
+                    <div class="usu-campo-form">
+                        <label for="editarCorreoUsuario">Correo <span class="usu-requerido">*</span></label>
+                        <input type="email" id="editarCorreoUsuario" maxlength="150" required>
+                    </div>
+
+                </div>
+
+                <div class="usu-campo-form">
+                    <label for="editarRolUsuario">Rol <span class="usu-requerido">*</span></label>
+                    <select id="editarRolUsuario" class="usu-rol-origen" required>
+                        <option value="vendedora">Vendedora</option>
+                        <option value="administrador">Administrador</option>
+                    </select>
+                </div>
+
+                <p id="mensajeEdicionUsuario" class="mensaje-formulario usu-mensaje" role="alert"></p>
+
+                <div class="usu-modal-acciones">
+                    <button type="button" id="cancelarEdicionUsuario" class="usu-boton-cancelar">Cancelar</button>
+                    <button type="submit" class="usu-boton-guardar">Guardar cambios</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: CAMBIAR CONTRASEÑA                              -->
+    <!-- ======================================================= -->
+
+    <section id="passwordUsuarioSection" class="usu-modal-fondo" hidden>
+
+        <div class="usu-modal usu-modal-angosto" role="dialog" aria-modal="true" aria-labelledby="tituloPasswordUsuario">
+
+            <div class="usu-modal-encabezado">
+                <div>
+                    <h2 id="tituloPasswordUsuario">Cambiar contraseña</h2>
+                    <p id="passwordUsuarioTitulo">Define una nueva contraseña para el usuario.</p>
+                </div>
+                <button type="button" class="usu-modal-cerrar" data-click="cancelarPasswordUsuario" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="passwordUsuarioForm" class="usu-form">
+
+                <div class="usu-campo-form">
+                    <label for="nuevaPasswordUsuario">Nueva contraseña <span class="usu-requerido">*</span></label>
+                    <div class="usu-input-password">
+                        <input type="password" id="nuevaPasswordUsuario" minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required>
+                        <button type="button" class="usu-ver-password" data-para="nuevaPasswordUsuario" aria-label="Mostrar contraseña">Ver</button>
+                    </div>
+                </div>
+
+                <div class="usu-campo-form">
+                    <label for="confirmarPasswordUsuario">Confirmar contraseña <span class="usu-requerido">*</span></label>
+                    <div class="usu-input-password">
+                        <input type="password" id="confirmarPasswordUsuario" minlength="8" autocomplete="new-password" placeholder="Repite la contraseña" required>
+                        <button type="button" class="usu-ver-password" data-para="confirmarPasswordUsuario" aria-label="Mostrar contraseña">Ver</button>
+                    </div>
+                    <span id="coincidenciaPassword" class="usu-coincidencia" aria-live="polite"></span>
+                </div>
+
+                <p id="mensajePasswordUsuario" class="mensaje-formulario usu-mensaje" role="alert"></p>
+
+                <div class="usu-modal-acciones">
+                    <button type="button" id="cancelarPasswordUsuario" class="usu-boton-cancelar">Cancelar</button>
+                    <button type="submit" class="usu-boton-guardar">Cambiar contraseña</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <script src="js/marca.js"></script>
+    <script src="js/marco.js"></script>
+    <div id="bc-listo" hidden></div>
+    <script src="js/usuarios.js"></script>
+    <script src="js/usuarios-ui.js"></script>
+    <script src="js/sesion.js"></script>
+
+</body>
+</html>
