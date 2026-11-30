@@ -4711,11 +4711,10 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
                 ? `WHERE ${condiciones.join(' AND ')}`
                 : '';
 
-        // Lo cobrado por cada prenda = (cantidad x precio - su descuento)
-        // x la parte del descuento general que le toca a la prenda.
-        // Parte del descuento de la venta que le toca a cada producto:
-        // así los montos suman lo cobrado aunque se filtre por categoría.
-        const FACTOR_DESCUENTO = `(CASE WHEN ve.subtotal > 0 THEN ve.total / ve.subtotal ELSE 1 END)`;
+        // Los descuentos se guardan por prenda en detalle_venta.
+        // No existe descuento general sobre toda la venta, por lo que el
+        // monto cobrado por línea ya es cantidad x precio - descuento_monto.
+        const FACTOR_DESCUENTO = '1';
 
         const desdeTablas = `
             FROM detalle_venta d
