@@ -325,7 +325,6 @@
 .his .his-tabla {
     width: 100%;
     margin: 0;
-    table-layout: fixed;
     border-collapse: collapse;
     font-size: 14px;
 }
@@ -543,40 +542,6 @@
     background: var(--color-principal, #e0567a);
     border-color: var(--color-principal, #e0567a);
     box-shadow: 0 4px 10px rgba(224, 86, 122, 0.2);
-}
-
-/* Distribución fija para evitar que el navegador comprima Acciones. */
-.his .his-tabla th:nth-child(1) { width: 7%; }
-.his .his-tabla th:nth-child(2) { width: 11%; }
-.his .his-tabla th:nth-child(3) { width: 14%; }
-.his .his-tabla th:nth-child(4) { width: 18%; }
-.his .his-tabla th:nth-child(5) { width: 9%; }
-.his .his-tabla th:nth-child(6) { width: 8%; }
-.his .his-tabla th:nth-child(7) { width: 9%; }
-.his .his-tabla th:nth-child(8) { width: 10%; }
-.his .his-tabla th:nth-child(9) { width: 14%; }
-
-.his .his-tabla th:last-child,
-.his .his-tabla td:last-child {
-    text-align: center;
-}
-
-/* Cliente y productos pueden abreviarse; las acciones no. */
-.his .his-tabla td:nth-child(3),
-.his .his-tabla td:nth-child(4) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.his .his-tabla td:last-child .boton-detalle,
-.his .his-tabla td:last-child .boton-marcar-pagada {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    margin: 4px 0;
-    padding-left: 6px;
-    padding-right: 6px;
-    white-space: nowrap;
 }
 
 .his .his-tabla .sin-resultados {
