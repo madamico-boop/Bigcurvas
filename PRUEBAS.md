@@ -80,7 +80,9 @@ La vendedora no debe poder:
 | Buscar producto, color o talla | La tabla se filtra |
 | Filtrar por sucursal | Solo se muestran registros de esa sucursal |
 | Filtrar por estado | Se muestran Disponible, Stock bajo o Sin stock según corresponda |
-| Editar stock como administrador | El valor se actualiza |
+| Editar stock como administrador | El valor se actualiza y se registra el movimiento |
+| Revisar historial de movimientos | Se identifica tipo, stock anterior/nuevo, motivo y usuario |
+| Anular una venta | El stock se repone y queda registrado el movimiento de anulación |
 | Intentar editar stock como vendedora | Operación no permitida |
 
 ## 5. Productos
@@ -94,6 +96,7 @@ La vendedora no debe poder:
 | Crear producto como administrador | Producto agregado |
 | Agregar variante | Variante y stock por sucursal creados |
 | Desactivar producto | Producto queda inactivo |
+| Subir/cambiar imagen de producto | La fotografía queda asociada al producto |
 | Intentar modificar como vendedora | Operación no permitida |
 
 ## 6. Clientes
@@ -121,9 +124,12 @@ La vendedora no debe poder:
 | Intentar mezclar sucursales en una venta | Operación rechazada |
 | Registrar venta Local | Venta guardada con canal Local |
 | Registrar venta Online | Venta guardada con canal Online |
-| Registrar venta Pagada | Estado guardado como Pagado |
-| Registrar venta Pendiente | Estado guardado como Pendiente |
-| Confirmar venta | El stock se descuenta automáticamente |
+| Registrar venta Pagada | Estado guardado como Pagado con método de pago |
+| Registrar venta Pendiente | Estado guardado como Pendiente y sin método de pago hasta el cobro |
+| Aplicar descuento porcentual por prenda | Subtotal bruto, descuento y total son correctos |
+| Aplicar descuento en monto por prenda | El descuento no supera el valor de la línea y el total es correcto |
+| Agregar nota | La observación queda guardada y visible en el historial |
+| Confirmar venta | El stock se descuenta automáticamente y se registra el movimiento |
 
 ## 8. Historial de ventas
 
@@ -135,7 +141,11 @@ La vendedora no debe poder:
 | Filtrar por cliente | Coincidencias correctas |
 | Filtrar por canal | Coincidencias correctas |
 | Filtrar por estado de pago | Coincidencias Pagado/Pendiente correctas |
-| Abrir detalle | Productos, variantes, cantidades y total correctos |
+| Abrir detalle | Productos, variantes, cantidades, descuentos, subtotal y total correctos |
+| Marcar venta pendiente como pagada | Se solicita método de pago y se registra fecha de pago |
+| Vendedora intenta cobrar venta ajena | Operación rechazada |
+| Administrador anula venta | Se guarda motivo, se marca anulada y se repone el stock |
+| Venta anulada en reportes/dashboard | No se considera como venta efectiva |
 | Combinar varios filtros | El contador y total se recalculan |
 
 ## 9. Reportes
@@ -152,6 +162,7 @@ La vendedora no debe poder:
 | Stock crítico | Variantes bajo o igual al mínimo |
 | Exportar Excel | Archivo con Resumen, Ventas y Stock crítico |
 | Exportar PDF | Documento con resumen, detalle y stock crítico |
+| Venta con descuento por prenda | Reporte muestra el monto cobrado sin aplicar el descuento dos veces |
 
 ## 10. Verificación técnica
 
