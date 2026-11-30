@@ -1128,7 +1128,7 @@ function mostrarDescuentoYNota(venta) {
             '<div><span>Subtotal</span><span>' +
                 formatearDinero(venta.subtotal) +
             '</span></div>' +
-            '<div><span>Descuento general' +
+            '<div><span>Descuentos por prenda' +
                 (porcentaje > 0 ? ' (' + porcentaje.toLocaleString('es-CL') + '%)' : '') +
             '</span><span class="his-descuento-valor">−' +
                 formatearDinero(descuento) +
