@@ -707,6 +707,7 @@
 }
 
 .vta-resumen-cabecera {
+    flex-shrink: 0;
     padding: 22px 24px 16px;
     border-bottom: 1px solid #f1ecee;
 }
@@ -747,8 +748,10 @@
 
 /* Lista de prendas */
 .vta-lista {
-    flex: 1;
-    min-height: 300px;
+    /* Puede encogerse cuando el pie del resumen necesita más espacio.
+       Si hay muchas prendas, esta zona hace scroll en vez de cortar los botones. */
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
 
     margin: 0;
@@ -995,6 +998,7 @@
 
 /* Pie: total y botones */
 .vta-resumen-pie {
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
