@@ -1,22 +1,21 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Productos | Bigcurvas</title>
 
-    <link
-        rel="stylesheet"
-        href="css/styles.css"
-    >
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/productos.css">
+    <!-- No dibujar la página hasta que js/marco.js arme el diseño (ver #bc-listo) -->
+    <link rel="expect" href="#bc-listo" blocking="render">
+    <link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/tema.css">
 </head>
-
 
 <body class="dashboard-body">
 
@@ -25,555 +24,128 @@
         <h2>Bigcurvas</h2>
 
         <nav>
-
-            <a href="dashboard.html">
-                Dashboard
-            </a>
-
-            <a href="inventario.html">
-                Inventario
-            </a>
-
-            <a href="ventas.html">
-                Registrar venta
-            </a>
-
-            <a href="historial.html">
-                Historial de ventas
-            </a>
-
-            <a href="productos.html">
-                Productos
-            </a>
-
-            <a href="clientes.html">
-                Clientes
-            </a>
-
-            <a href="reportes.html">
-                Reportes
-            </a>
-
+            <a href="dashboard.html">Dashboard</a>
+            <a href="inventario.html">Inventario</a>
+            <a href="ventas.html">Registrar venta</a>
+            <a href="historial.html">Historial de ventas</a>
+            <a href="productos.html">Productos</a>
+            <a href="clientes.html">Clientes</a>
+            <a href="reportes.html">Reportes</a>
         </nav>
 
     </aside>
 
 
-    <main class="dashboard">
+    <main class="dashboard pro">
 
-        <h1>Productos</h1>
+        <!-- ========================= -->
+        <!-- ENCABEZADO -->
+        <!-- ========================= -->
 
-        <p>
-            Consulta y administración de productos de Bigcurvas
-        </p>
+        <header class="pro-encabezado">
 
+            <div>
+                <h1>Productos</h1>
+                <p class="pro-subtitulo">Catálogo de productos y sus variantes de color y talla.</p>
+            </div>
 
-                <div class="admin-productos-grid">
+            <div class="pro-acciones-encabezado" id="accionesAdminProductos" hidden>
 
-            <div class="admin-productos-columna">
+                <button type="button" id="abrirNuevaVariante" class="pro-boton-secundario">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+                    Nueva variante
+                </button>
 
-                <!-- ===================================== -->
-                <!-- AGREGAR PRODUCTO - SOLO ADMIN -->
-                <!-- ===================================== -->
-
-                <section
-                            id="agregarProductoSection"
-                            class="productos-grid"
-                            hidden
-                        >
-                
-                            <div class="producto-form-container">
-                
-                                <h2>
-                                    Agregar producto
-                                </h2>
-                
-                
-                                <form
-                                    id="productoForm"
-                                    class="venta-form"
-                                >
-                
-                                    <label for="nombreProducto">
-                                        Nombre
-                                    </label>
-                
-                                    <input
-                                        type="text"
-                                        id="nombreProducto"
-                                        required
-                                    >
-                
-                
-                                    <label for="descripcionProducto">
-                                        Descripción
-                                    </label>
-                
-                                    <textarea
-                                        id="descripcionProducto"
-                                        rows="3"
-                                    ></textarea>
-                
-                
-                                    <label for="categoriaProducto">
-                                        Categoría
-                                    </label>
-                
-                                    <select
-                                        id="categoriaProducto"
-                                        required
-                                    >
-                
-                                        <option value="">
-                                            Seleccione una categoría
-                                        </option>
-                
-                                    </select>
-                
-                
-                                    <label for="precioProducto">
-                                        Precio
-                                    </label>
-                
-                                    <input
-                                        type="number"
-                                        id="precioProducto"
-                                        min="0"
-                                        required
-                                    >
-                
-                
-                                    <button type="submit">
-                                        Agregar producto
-                                    </button>
-                
-                                </form>
-                
-                
-                                <p id="mensajeProducto"></p>
-                
-                            </div>
-                
-                        </section>
-
-                <!-- ===================================== -->
-                <!-- EDITAR PRODUCTO - SOLO ADMIN -->
-                <!-- ===================================== -->
-
-                <section
-                            id="editarProductoSection"
-                            class="productos-grid"
-                            hidden
-                        >
-                
-                            <div class="producto-form-container">
-                
-                                <h2>
-                                    Editar producto
-                                </h2>
-                
-                
-                                <form
-                                    id="editarProductoForm"
-                                    class="venta-form"
-                                >
-                
-                                    <label for="editarNombre">
-                                        Nombre
-                                    </label>
-                
-                                    <input
-                                        type="text"
-                                        id="editarNombre"
-                                        required
-                                    >
-                
-                
-                                    <label for="editarDescripcion">
-                                        Descripción
-                                    </label>
-                
-                                    <textarea
-                                        id="editarDescripcion"
-                                        rows="3"
-                                    ></textarea>
-                
-                
-                                    <label for="editarCategoria">
-                                        Categoría
-                                    </label>
-                
-                                    <select
-                                        id="editarCategoria"
-                                        required
-                                    >
-                
-                                        <option value="">
-                                            Seleccione una categoría
-                                        </option>
-                
-                                    </select>
-                
-                
-                                    <label for="editarPrecio">
-                                        Precio
-                                    </label>
-                
-                                    <input
-                                        type="number"
-                                        id="editarPrecio"
-                                        min="0"
-                                        required
-                                    >
-                
-                
-                                    <button type="submit">
-                                        Guardar cambios
-                                    </button>
-                
-                
-                                    <button
-                                        type="button"
-                                        id="cancelarEdicion"
-                                    >
-                                        Cancelar
-                                    </button>
-                
-                                </form>
-                
-                
-                                <p id="mensajeEdicion"></p>
-                
-                            </div>
-                
-                        </section>
+                <button type="button" id="abrirNuevoProducto" class="pro-boton-principal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    Nuevo producto
+                </button>
 
             </div>
 
+        </header>
 
-            <div class="admin-productos-columna">
+        <!-- Banner de la marca (lo dibuja js/marco.js) -->
+        <div class="bc-banner" data-variante="productos"></div>
 
-                <!-- ===================================== -->
-                <!-- AGREGAR VARIANTE - SOLO ADMIN -->
-                <!-- ===================================== -->
 
-                <section
-                            id="agregarVarianteSection"
-                            class="productos-grid"
-                            hidden
-                        >
-                
-                            <div class="producto-form-container">
-                
-                                <h2>
-                                    Agregar variante
-                                </h2>
-                
-                
-                                <form
-                                    id="varianteForm"
-                                    class="venta-form"
-                                >
-                
-                                    <label for="productoVariante">
-                                        Producto
-                                    </label>
-                
-                                    <select
-                                        id="productoVariante"
-                                        required
-                                    >
-                
-                                        <option value="">
-                                            Seleccione un producto
-                                        </option>
-                
-                                    </select>
-                
-                
-                                    <label for="colorVariante">
-                                        Color
-                                    </label>
-                
-                                    <input
-                                        type="text"
-                                        id="colorVariante"
-                                        required
-                                    >
-                
-                
-                                    <label for="tallaVariante">
-                                        Talla
-                                    </label>
-                
-                                    <input
-                                        type="text"
-                                        id="tallaVariante"
-                                        placeholder="Ej: XL, 2XL, XXL"
-                                        required
-                                    >
-                
-                
-                                    <label for="skuVariante">
-                                        SKU (opcional)
-                                    </label>
-                
-                                    <input
-                                        type="text"
-                                        id="skuVariante"
-                                    >
-                
-                
-                                    <h3>
-                                        Rancagua
-                                    </h3>
-                
-                
-                                    <label for="stockRancagua">
-                                        Stock inicial
-                                    </label>
-                
-                                    <input
-                                        type="number"
-                                        id="stockRancagua"
-                                        min="0"
-                                        value="0"
-                                        required
-                                    >
-                
-                
-                                    <label for="minimoRancagua">
-                                        Stock mínimo (opcional)
-                                    </label>
-                
-                                    <input
-                                        type="number"
-                                        id="minimoRancagua"
-                                        min="0"
-                                    >
-                
-                
-                                    <h3>
-                                        Bodega
-                                    </h3>
-                
-                
-                                    <label for="stockBodega">
-                                        Stock inicial
-                                    </label>
-                
-                                    <input
-                                        type="number"
-                                        id="stockBodega"
-                                        min="0"
-                                        value="0"
-                                        required
-                                    >
-                
-                
-                                    <label for="minimoBodega">
-                                        Stock mínimo (opcional)
-                                    </label>
-                
-                                    <input
-                                        type="number"
-                                        id="minimoBodega"
-                                        min="0"
-                                    >
-                
-                
-                                    <button type="submit">
-                                        Agregar variante
-                                    </button>
-                
-                                </form>
-                
-                
-                                <p id="mensajeVariante"></p>
-                
-                            </div>
-                
-                        </section>
 
-                <!-- ===================================== -->
-                <!-- EDITAR VARIANTE - SOLO ADMIN -->
-                <!-- ===================================== -->
+        <!-- ========================= -->
+        <!-- RESUMEN -->
+        <!-- ========================= -->
 
-                <section
-                            id="editarVarianteSection"
-                            class="productos-grid"
-                            hidden
-                        >
-                
-                            <div class="producto-form-container">
-                
-                                <h2>
-                                    Editar variante
-                                </h2>
-                
-                                <p
-                                    id="editarVarianteProductoNombre"
-                                    class="texto-secundario-form"
-                                ></p>
-                
-                                <form
-                                    id="editarVarianteForm"
-                                    class="venta-form"
-                                >
-                
-                                    <label for="editarColorVariante">
-                                        Color
-                                    </label>
-                
-                                    <input
-                                        type="text"
-                                        id="editarColorVariante"
-                                        required
-                                    >
-                
-                
-                                    <label for="editarTallaVariante">
-                                        Talla
-                                    </label>
-                
-                                    <input
-                                        type="text"
-                                        id="editarTallaVariante"
-                                        required
-                                    >
-                
-                
-                                    <label for="editarSkuVariante">
-                                        SKU (opcional)
-                                    </label>
-                
-                                    <input
-                                        type="text"
-                                        id="editarSkuVariante"
-                                    >
-                
-                
-                                    <div class="editar-variante-stock-grid">
-                
-                                        <div class="editar-variante-sucursal">
-                
-                                            <h3>Rancagua</h3>
-                
-                                            <label for="editarStockRancagua">
-                                                Stock actual
-                                            </label>
-                
-                                            <input
-                                                type="number"
-                                                id="editarStockRancagua"
-                                                min="0"
-                                                required
-                                            >
-                
-                                            <label for="editarMinimoRancagua">
-                                                Stock mínimo (opcional)
-                                            </label>
-                
-                                            <input
-                                                type="number"
-                                                id="editarMinimoRancagua"
-                                                min="0"
-                                            >
-                
-                                        </div>
-                
-                
-                                        <div class="editar-variante-sucursal">
-                
-                                            <h3>Bodega</h3>
-                
-                                            <label for="editarStockBodega">
-                                                Stock actual
-                                            </label>
-                
-                                            <input
-                                                type="number"
-                                                id="editarStockBodega"
-                                                min="0"
-                                                required
-                                            >
-                
-                                            <label for="editarMinimoBodega">
-                                                Stock mínimo (opcional)
-                                            </label>
-                
-                                            <input
-                                                type="number"
-                                                id="editarMinimoBodega"
-                                                min="0"
-                                            >
-                
-                                        </div>
-                
-                                    </div>
-                
-                
-                                    <div class="acciones-formulario-inline">
-                
-                                        <button type="submit">
-                                            Guardar variante
-                                        </button>
-                
-                                        <button
-                                            type="button"
-                                            id="cancelarEdicionVariante"
-                                            class="boton-secundario"
-                                        >
-                                            Cancelar
-                                        </button>
-                
-                                    </div>
-                
-                                </form>
-                
-                                <p
-                                    id="mensajeEdicionVariante"
-                                    class="mensaje-formulario"
-                                ></p>
-                
-                            </div>
-                
-                        </section>
+        <section class="pro-resumen">
 
+            <button type="button" class="pro-kpi" data-estado="">
+                <span class="pro-kpi-icono pro-icono-rosa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+                </span>
+                <span class="pro-kpi-texto">
+                    <span class="pro-kpi-titulo">Productos</span>
+                    <strong id="kpiTotalProductos">0</strong>
+                </span>
+            </button>
+
+            <button type="button" class="pro-kpi" data-estado="activo">
+                <span class="pro-kpi-icono pro-icono-verde">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+                <span class="pro-kpi-texto">
+                    <span class="pro-kpi-titulo">Activos</span>
+                    <strong id="kpiActivos">0</strong>
+                </span>
+            </button>
+
+            <button type="button" class="pro-kpi" data-estado="inactivo">
+                <span class="pro-kpi-icono pro-icono-gris">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>
+                </span>
+                <span class="pro-kpi-texto">
+                    <span class="pro-kpi-titulo">Inactivos</span>
+                    <strong id="kpiInactivos">0</strong>
+                </span>
+            </button>
+
+            <div class="pro-kpi pro-kpi-estatico">
+                <span class="pro-kpi-icono pro-icono-morado">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                </span>
+                <span class="pro-kpi-texto">
+                    <span class="pro-kpi-titulo">Categorías</span>
+                    <strong id="kpiCategorias">0</strong>
+                </span>
             </div>
 
-        </div>
+        </section>
 
 
-        <!-- ===================================== -->
-        <!-- LISTADO DE PRODUCTOS -->
-        <!-- ADMIN Y VENDEDORA -->
-        <!-- ===================================== -->
+        <!-- ========================= -->
+        <!-- FILTROS -->
+        <!-- ========================= -->
 
-        <h2 class="titulo-tabla">
-            Productos registrados
-        </h2>
+        <section class="filtros-productos pro-filtros">
 
-        <section class="filtros-productos">
-
-            <div class="campo-filtro campo-filtro-busqueda">
+            <div class="campo-filtro campo-filtro-busqueda pro-campo">
                 <label for="buscarProducto">Buscar</label>
-                <input
-                    type="search"
-                    id="buscarProducto"
-                    placeholder="Nombre del producto"
-                    autocomplete="off"
-                >
+                <div class="pro-input-icono">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input
+                        type="search"
+                        id="buscarProducto"
+                        placeholder="Nombre del producto"
+                        autocomplete="off"
+                    >
+                </div>
             </div>
 
-            <div class="campo-filtro">
+            <div class="campo-filtro pro-campo">
                 <label for="filtroCategoriaProducto">Categoría</label>
                 <select id="filtroCategoriaProducto">
                     <option value="">Todas las categorías</option>
                 </select>
             </div>
 
-            <div class="campo-filtro">
+            <div class="campo-filtro pro-campo">
                 <label for="filtroEstadoProducto">Estado</label>
                 <select id="filtroEstadoProducto">
                     <option value="">Todos los estados</option>
@@ -585,80 +157,451 @@
             <button
                 type="button"
                 id="limpiarFiltrosProductos"
-                class="boton-secundario"
+                class="boton-secundario pro-boton-limpiar"
             >
                 Limpiar filtros
             </button>
 
         </section>
 
-        <p
-            id="contadorProductos"
-            class="contador-resultados"
-        ></p>
 
-        <table class="inventory-table">
+        <!-- ========================= -->
+        <!-- CATÁLOGO -->
+        <!-- ========================= -->
 
-            <thead>
-                <tr>
-                    <th>Producto</th>
-                    <th>Categoría</th>
-                    <th>Precio</th>
-                    <th>Estado</th>
-                    <th>Variantes</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
+        <section class="pro-panel">
 
-            <tbody id="tablaProductos">
-            </tbody>
-
-        </table>
-
-        <section
-            id="variantesProductoSection"
-            class="grafico-card variantes-producto-section"
-            hidden
-        >
-            <div class="variantes-producto-header">
-                <div>
-                    <h2>Variantes del producto</h2>
-                    <p id="productoVariantesSeleccionado"></p>
-                </div>
-
-                <button
-                    type="button"
-                    id="cerrarVariantesProducto"
-                    class="boton-secundario"
-                >
-                    Cerrar
-                </button>
+            <div class="pro-panel-encabezado">
+                <h2>Catálogo</h2>
+                <p id="contadorProductos" class="contador-resultados pro-contador"></p>
             </div>
 
             <div class="tabla-responsive">
-                <table class="inventory-table tabla-variantes-producto">
+
+                <table class="inventory-table pro-tabla">
+
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Categoría</th>
+                            <th>Precio</th>
+                            <th>Estado</th>
+                            <th>Variantes</th>
+                            <th class="pro-derecha">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tablaProductos">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: NUEVO PRODUCTO (solo admin)                     -->
+    <!-- ======================================================= -->
+
+    <div id="modalNuevoProducto" class="pro-modal-fondo" hidden>
+
+        <div class="pro-modal" role="dialog" aria-modal="true" aria-labelledby="tituloNuevoProducto">
+
+            <section id="agregarProductoSection" hidden>
+
+                <div class="pro-modal-encabezado">
+                    <div>
+                        <h2 id="tituloNuevoProducto">Nuevo producto</h2>
+                        <p>Después podrás agregarle variantes de color y talla.</p>
+                    </div>
+                    <button type="button" class="pro-modal-cerrar" data-cerrar="modalNuevoProducto" aria-label="Cerrar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+
+                <form id="productoForm" class="pro-form">
+
+                    <div class="pro-campo-form">
+                        <label for="nombreProducto">Nombre</label>
+                        <input type="text" id="nombreProducto" placeholder="Ej: Polera Oversize" required>
+                    </div>
+
+                    <div class="pro-campo-form">
+                        <label for="descripcionProducto">Descripción <span class="pro-opcional">(opcional)</span></label>
+                        <textarea id="descripcionProducto" rows="3" placeholder="Material, corte, detalles..."></textarea>
+                    </div>
+
+                    <div class="pro-dos-columnas">
+
+                        <div class="pro-campo-form">
+                            <label for="categoriaProducto">Categoría</label>
+                            <select id="categoriaProducto" required>
+                                <option value="">Seleccione una categoría</option>
+                            </select>
+                        </div>
+
+                        <div class="pro-campo-form">
+                            <label for="precioProducto">Precio</label>
+                            <div class="pro-input-precio">
+                                <span>$</span>
+                                <input type="number" id="precioProducto" min="0" placeholder="0" required>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="pro-campo-form">
+                        <span class="pro-etiqueta-foto">Foto <span class="pro-opcional">(opcional)</span></span>
+                        <div class="pro-foto-editor">
+                            <span id="fotoNuevoVista" class="pro-foto-vista"></span>
+                            <div class="pro-foto-acciones">
+                                <div class="pro-foto-botones">
+                                    <button type="button" id="fotoNuevoElegir" class="pro-boton-foto">Elegir foto</button>
+                                    <button type="button" id="fotoNuevoQuitar" class="pro-boton-foto-quitar" hidden>Quitar</button>
+                                </div>
+                                <p class="pro-foto-ayuda">JPG, PNG o WebP. Se achica automáticamente.</p>
+                                <p id="fotoNuevoMensaje" class="pro-foto-mensaje" role="status"></p>
+                            </div>
+                            <input type="file" id="fotoNuevoArchivo" accept="image/*" hidden>
+                        </div>
+                    </div>
+
+                    <p id="mensajeProducto" class="pro-mensaje" role="alert"></p>
+
+                    <div class="pro-modal-acciones">
+                        <button type="button" class="pro-boton-cancelar" data-cerrar="modalNuevoProducto">Cancelar</button>
+                        <button type="submit" class="pro-boton-guardar">Agregar producto</button>
+                    </div>
+
+                </form>
+
+            </section>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: EDITAR PRODUCTO (solo admin)                    -->
+    <!-- ======================================================= -->
+
+    <section id="editarProductoSection" class="pro-modal-fondo" hidden>
+
+        <div class="pro-modal" role="dialog" aria-modal="true" aria-labelledby="tituloEditarProducto">
+
+            <div class="pro-modal-encabezado">
+                <div>
+                    <h2 id="tituloEditarProducto">Editar producto</h2>
+                    <p>Modifica los datos generales del producto.</p>
+                </div>
+                <button type="button" class="pro-modal-cerrar" data-click="cancelarEdicion" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="editarProductoForm" class="pro-form">
+
+                <!-- Foto: se guarda apenas se elige (no espera "Guardar cambios") -->
+                <div class="pro-campo-form">
+                    <span class="pro-etiqueta-foto">Foto</span>
+                    <div class="pro-foto-editor">
+                        <span id="fotoEditarVista" class="pro-foto-vista"></span>
+                        <div class="pro-foto-acciones">
+                            <div class="pro-foto-botones">
+                                <button type="button" id="fotoEditarElegir" class="pro-boton-foto">Subir foto</button>
+                                <button type="button" id="fotoEditarQuitar" class="pro-boton-foto-quitar" hidden>Quitar foto</button>
+                            </div>
+                            <p class="pro-foto-ayuda">Se guarda al elegirla. JPG, PNG o WebP.</p>
+                            <p id="fotoEditarMensaje" class="pro-foto-mensaje" role="status"></p>
+                        </div>
+                        <input type="file" id="fotoEditarArchivo" accept="image/*" hidden>
+                    </div>
+                </div>
+
+                <div class="pro-campo-form">
+                    <label for="editarNombre">Nombre</label>
+                    <input type="text" id="editarNombre" required>
+                </div>
+
+                <div class="pro-campo-form">
+                    <label for="editarDescripcion">Descripción <span class="pro-opcional">(opcional)</span></label>
+                    <textarea id="editarDescripcion" rows="3"></textarea>
+                </div>
+
+                <div class="pro-dos-columnas">
+
+                    <div class="pro-campo-form">
+                        <label for="editarCategoria">Categoría</label>
+                        <select id="editarCategoria" required>
+                            <option value="">Seleccione una categoría</option>
+                        </select>
+                    </div>
+
+                    <div class="pro-campo-form">
+                        <label for="editarPrecio">Precio</label>
+                        <div class="pro-input-precio">
+                            <span>$</span>
+                            <input type="number" id="editarPrecio" min="0" required>
+                        </div>
+                    </div>
+
+                </div>
+
+                <p id="mensajeEdicion" class="pro-mensaje" role="alert"></p>
+
+                <div class="pro-modal-acciones">
+                    <button type="button" id="cancelarEdicion" class="pro-boton-cancelar">Cancelar</button>
+                    <button type="submit" class="pro-boton-guardar">Guardar cambios</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: NUEVA VARIANTE (solo admin)                     -->
+    <!-- ======================================================= -->
+
+    <div id="modalNuevaVariante" class="pro-modal-fondo" hidden>
+
+        <div class="pro-modal pro-modal-ancho" role="dialog" aria-modal="true" aria-labelledby="tituloNuevaVariante">
+
+            <section id="agregarVarianteSection" hidden>
+
+                <div class="pro-modal-encabezado">
+                    <div>
+                        <h2 id="tituloNuevaVariante">Nueva variante</h2>
+                        <p>Una variante es una combinación de color y talla con su stock por sucursal.</p>
+                    </div>
+                    <button type="button" class="pro-modal-cerrar" data-cerrar="modalNuevaVariante" aria-label="Cerrar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+
+                <form id="varianteForm" class="pro-form">
+
+                    <div class="pro-campo-form">
+                        <label for="productoVariante">Producto</label>
+                        <select id="productoVariante" required>
+                            <option value="">Seleccione un producto</option>
+                        </select>
+                    </div>
+
+                    <div class="pro-tres-columnas">
+
+                        <div class="pro-campo-form">
+                            <label for="colorVariante">Color</label>
+                            <input type="text" id="colorVariante" placeholder="Ej: Negro" required>
+                        </div>
+
+                        <div class="pro-campo-form">
+                            <label for="tallaVariante">Talla</label>
+                            <input type="text" id="tallaVariante" placeholder="Ej: XL, 2XL" required>
+                        </div>
+
+                        <div class="pro-campo-form">
+                            <label for="skuVariante">SKU <span class="pro-opcional">(opcional)</span></label>
+                            <input type="text" id="skuVariante">
+                        </div>
+
+                    </div>
+
+                    <div class="pro-sucursales">
+
+                        <div class="pro-sucursal-card">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>
+                                Rancagua
+                            </h3>
+                            <div class="pro-campo-form">
+                                <label for="stockRancagua">Stock inicial</label>
+                                <input type="number" id="stockRancagua" min="0" value="0" required>
+                            </div>
+                            <div class="pro-campo-form">
+                                <label for="minimoRancagua">Stock mínimo <span class="pro-opcional">(opcional)</span></label>
+                                <input type="number" id="minimoRancagua" min="0">
+                            </div>
+                        </div>
+
+                        <div class="pro-sucursal-card">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>
+                                Bodega
+                            </h3>
+                            <div class="pro-campo-form">
+                                <label for="stockBodega">Stock inicial</label>
+                                <input type="number" id="stockBodega" min="0" value="0" required>
+                            </div>
+                            <div class="pro-campo-form">
+                                <label for="minimoBodega">Stock mínimo <span class="pro-opcional">(opcional)</span></label>
+                                <input type="number" id="minimoBodega" min="0">
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <p id="mensajeVariante" class="pro-mensaje" role="alert"></p>
+
+                    <div class="pro-modal-acciones">
+                        <button type="button" class="pro-boton-cancelar" data-cerrar="modalNuevaVariante">Cancelar</button>
+                        <button type="submit" class="pro-boton-guardar">Agregar variante</button>
+                    </div>
+
+                </form>
+
+            </section>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: VARIANTES DE UN PRODUCTO                        -->
+    <!-- ======================================================= -->
+
+    <section id="variantesProductoSection" class="pro-modal-fondo" hidden>
+
+        <div class="pro-modal pro-modal-ancho" role="dialog" aria-modal="true" aria-labelledby="tituloVariantesProducto">
+
+            <div class="pro-modal-encabezado">
+                <div>
+                    <h2 id="tituloVariantesProducto">Variantes del producto</h2>
+                    <p id="productoVariantesSeleccionado"></p>
+                </div>
+                <div class="pro-modal-encabezado-acciones">
+                    <button type="button" id="agregarVarianteDesdeLista" class="pro-boton-mini" hidden>
+                        + Agregar variante
+                    </button>
+                    <button type="button" id="cerrarVariantesProducto" class="pro-modal-cerrar" aria-label="Cerrar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="tabla-responsive">
+                <table class="inventory-table pro-tabla-variantes">
                     <thead>
                         <tr>
                             <th>Color</th>
                             <th>Talla</th>
                             <th>SKU</th>
-                            <th>Stock Rancagua</th>
-                            <th>Stock Bodega</th>
-                            <th>Acciones</th>
+                            <th>Rancagua</th>
+                            <th>Bodega</th>
+                            <th class="pro-derecha">Acciones</th>
                         </tr>
                     </thead>
-
                     <tbody id="tablaVariantesProducto">
                     </tbody>
                 </table>
             </div>
-        </section>
-    </main>
+
+        </div>
+
+    </section>
 
 
+    <!-- ======================================================= -->
+    <!-- VENTANA: EDITAR VARIANTE (solo admin)                    -->
+    <!-- ======================================================= -->
+
+    <section id="editarVarianteSection" class="pro-modal-fondo pro-modal-encima" hidden>
+
+        <div class="pro-modal pro-modal-ancho" role="dialog" aria-modal="true" aria-labelledby="tituloEditarVariante">
+
+            <div class="pro-modal-encabezado">
+                <div>
+                    <h2 id="tituloEditarVariante">Editar variante</h2>
+                    <p id="editarVarianteProductoNombre"></p>
+                </div>
+                <button type="button" class="pro-modal-cerrar" data-click="cancelarEdicionVariante" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="editarVarianteForm" class="pro-form">
+
+                <div class="pro-tres-columnas">
+
+                    <div class="pro-campo-form">
+                        <label for="editarColorVariante">Color</label>
+                        <input type="text" id="editarColorVariante" required>
+                    </div>
+
+                    <div class="pro-campo-form">
+                        <label for="editarTallaVariante">Talla</label>
+                        <input type="text" id="editarTallaVariante" required>
+                    </div>
+
+                    <div class="pro-campo-form">
+                        <label for="editarSkuVariante">SKU <span class="pro-opcional">(opcional)</span></label>
+                        <input type="text" id="editarSkuVariante">
+                    </div>
+
+                </div>
+
+                <div class="pro-sucursales">
+
+                    <div class="pro-sucursal-card">
+                        <h3>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>
+                            Rancagua
+                        </h3>
+                        <div class="pro-campo-form">
+                            <label for="editarStockRancagua">Stock actual</label>
+                            <input type="number" id="editarStockRancagua" min="0" required>
+                        </div>
+                        <div class="pro-campo-form">
+                            <label for="editarMinimoRancagua">Stock mínimo <span class="pro-opcional">(opcional)</span></label>
+                            <input type="number" id="editarMinimoRancagua" min="0">
+                        </div>
+                    </div>
+
+                    <div class="pro-sucursal-card">
+                        <h3>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>
+                            Bodega
+                        </h3>
+                        <div class="pro-campo-form">
+                            <label for="editarStockBodega">Stock actual</label>
+                            <input type="number" id="editarStockBodega" min="0" required>
+                        </div>
+                        <div class="pro-campo-form">
+                            <label for="editarMinimoBodega">Stock mínimo <span class="pro-opcional">(opcional)</span></label>
+                            <input type="number" id="editarMinimoBodega" min="0">
+                        </div>
+                    </div>
+
+                </div>
+
+                <p id="mensajeEdicionVariante" class="pro-mensaje" role="alert"></p>
+
+                <div class="pro-modal-acciones">
+                    <button type="button" id="cancelarEdicionVariante" class="pro-boton-cancelar">Cancelar</button>
+                    <button type="submit" class="pro-boton-guardar">Guardar variante</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <script src="js/marca.js"></script>
+    <script src="js/marco.js"></script>
+    <div id="bc-listo" hidden></div>
     <script src="js/productos.js"></script>
+    <script src="js/productos-ui.js"></script>
     <script src="js/sesion.js"></script>
 
 </body>
-
 </html>

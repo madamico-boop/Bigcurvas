@@ -44,6 +44,15 @@ if (
 }
 
 
+// Fotos de productos: llegan como JSON con la imagen en base64,
+// así que esta ruta acepta un poco más (las demás siguen en 100kb)
+app.use(
+    '/api/productos/:id/imagen',
+    express.json({
+        limit: '3mb'
+    })
+);
+
 // Permite recibir datos JSON desde el frontend
 app.use(
     express.json({
@@ -255,6 +264,223 @@ async function requiereAdmin(
 }
 
 
+// =====================================
+// VALIDACIONES REUTILIZABLES
+// =====================================
+
+// Id numérico positivo (ej: /api/productos/5)
+function esIdValido(valor) {
+
+    const numero = Number(valor);
+
+    return Number.isInteger(numero) && numero > 0;
+
+}
+
+
+// Texto limpio o null si viene vacío
+function textoOpcional(valor) {
+
+    return typeof valor === 'string' && valor.trim()
+        ? valor.trim()
+        : null;
+
+}
+
+
+function correoValido(correo) {
+
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
+
+}
+
+
+// Precio: número entero (pesos chilenos) entre 0 y 100.000.000
+function convertirPrecio(valor) {
+
+    if (valor === '' || valor === null || valor === undefined) {
+        return NaN;
+    }
+
+    const numero = Number(valor);
+
+    return Number.isInteger(numero) &&
+        numero >= 0 &&
+        numero <= 100000000
+        ? numero
+        : NaN;
+
+}
+
+
+// Métodos de pago aceptados (mismos valores que el CHECK de la tabla ventas)
+const METODOS_PAGO = ['Efectivo', 'Transferencia', 'Tarjeta'];
+
+
+// RUT chileno: revisa el dígito verificador y lo devuelve
+// con formato 12.345.678-5. Devuelve null si no es válido.
+function normalizarRut(rut) {
+
+    const limpio = String(rut)
+        .replace(/[^0-9kK]/g, '')
+        .toUpperCase();
+
+    if (!/^\d{7,8}[0-9K]$/.test(limpio)) {
+        return null;
+    }
+
+    const cuerpo = limpio.slice(0, -1);
+    const digito = limpio.slice(-1);
+
+    let suma = 0;
+    let multiplicador = 2;
+
+    for (let i = cuerpo.length - 1; i >= 0; i--) {
+
+        suma += Number(cuerpo[i]) * multiplicador;
+
+        multiplicador = multiplicador === 7 ? 2 : multiplicador + 1;
+
+    }
+
+    const resto = 11 - (suma % 11);
+
+    const esperado =
+        resto === 11 ? '0'
+        : resto === 10 ? 'K'
+        : String(resto);
+
+    if (digito !== esperado) {
+        return null;
+    }
+
+    return cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + digito;
+
+}
+
+
+// Revisa los datos de un cliente. Devuelve { error } o { datos }
+function validarDatosCliente(body) {
+
+    const nombre = textoOpcional(body.nombre);
+
+    if (!nombre || nombre.length < 2) {
+        return { error: 'Ingresa un nombre válido (mínimo 2 caracteres)' };
+    }
+
+    if (nombre.length > 100) {
+        return { error: 'El nombre no puede superar los 100 caracteres' };
+    }
+
+    let rut = textoOpcional(body.rut);
+
+    if (rut) {
+
+        rut = normalizarRut(rut);
+
+        if (!rut) {
+            return { error: 'El RUT ingresado no es válido' };
+        }
+
+    }
+
+    const correo = textoOpcional(body.correo);
+
+    if (correo && !correoValido(correo)) {
+        return { error: 'El correo ingresado no es válido' };
+    }
+
+    const telefono = textoOpcional(body.telefono);
+
+    if (telefono && !/^\+?[\d\s-]{8,15}$/.test(telefono)) {
+        return { error: 'El teléfono ingresado no es válido' };
+    }
+
+    return {
+        datos: {
+            nombre,
+            rut,
+            correo: correo ? correo.toLowerCase() : null,
+            telefono,
+            direccion: textoOpcional(body.direccion),
+            comuna: textoOpcional(body.comuna)
+        }
+    };
+
+}
+
+
+// Revisa los datos de un producto. Devuelve { error } o { datos }
+function validarDatosProducto(body) {
+
+    const nombre = textoOpcional(body.nombre);
+
+    if (!nombre) {
+        return { error: 'El nombre del producto es obligatorio' };
+    }
+
+    if (nombre.length > 100) {
+        return { error: 'El nombre no puede superar los 100 caracteres' };
+    }
+
+    if (!esIdValido(body.id_categoria)) {
+        return { error: 'Selecciona una categoría válida' };
+    }
+
+    const precio = convertirPrecio(body.precio);
+
+    if (Number.isNaN(precio)) {
+        return { error: 'El precio debe ser un número entero entre 0 y 100.000.000' };
+    }
+
+    return {
+        datos: {
+            nombre,
+            descripcion: textoOpcional(body.descripcion),
+            id_categoria: Number(body.id_categoria),
+            precio
+        }
+    };
+
+}
+
+// =====================================
+// REGISTRO DE MOVIMIENTOS DE STOCK
+// Se llama dentro de la misma transacción que cambia el stock,
+// así el registro y el cambio se guardan juntos (o ninguno).
+// =====================================
+
+async function registrarMovimientoStock(client, movimiento) {
+
+    // Si el stock no cambió no hay nada que registrar
+    if (movimiento.stock_anterior === movimiento.stock_nuevo) {
+        return;
+    }
+
+    await client.query(`
+        INSERT INTO movimientos_stock (
+            id_variante,
+            id_sucursal,
+            tipo,
+            stock_anterior,
+            stock_nuevo,
+            motivo,
+            id_usuario,
+            id_venta
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `, [
+        movimiento.id_variante,
+        movimiento.id_sucursal,
+        movimiento.tipo,
+        movimiento.stock_anterior,
+        movimiento.stock_nuevo,
+        movimiento.motivo || null,
+        movimiento.id_usuario || null,
+        movimiento.id_venta || null
+    ]);
+
+}
 
 
 // Página principal
@@ -266,6 +492,104 @@ app.get('/', (req, res) => {
 
 });
 
+// =====================================
+// LÍMITE DE INTENTOS DE LOGIN
+// 5 intentos fallidos por correo (o 20 desde un
+// mismo equipo) bloquean el ingreso por 15 minutos.
+// Se guarda en memoria: al reiniciar el servidor se limpia.
+// =====================================
+
+const intentosLogin = new Map();
+
+const MAX_INTENTOS_CORREO = 5;
+const MAX_INTENTOS_IP = 20;
+const VENTANA_INTENTOS_MS = 15 * 60 * 1000;
+const DURACION_BLOQUEO_MS = 15 * 60 * 1000;
+
+
+// Devuelve cuántos milisegundos de bloqueo le quedan (0 = sin bloqueo)
+function tiempoBloqueoRestante(clave) {
+
+    const registro = intentosLogin.get(clave);
+
+    if (!registro || !registro.bloqueadoHasta) {
+        return 0;
+    }
+
+    const restante = registro.bloqueadoHasta - Date.now();
+
+    if (restante <= 0) {
+        intentosLogin.delete(clave);
+        return 0;
+    }
+
+    return restante;
+
+}
+
+
+// Suma un intento fallido y devuelve cuántos quedan antes del bloqueo
+function registrarIntentoFallido(clave, maximo) {
+
+    const ahora = Date.now();
+
+    let registro = intentosLogin.get(clave);
+
+    if (!registro || ahora - registro.primerIntento > VENTANA_INTENTOS_MS) {
+
+        registro = {
+            cantidad: 0,
+            primerIntento: ahora,
+            bloqueadoHasta: null
+        };
+
+    }
+
+    registro.cantidad++;
+
+    if (registro.cantidad >= maximo) {
+        registro.bloqueadoHasta = ahora + DURACION_BLOQUEO_MS;
+    }
+
+    intentosLogin.set(clave, registro);
+
+    return Math.max(maximo - registro.cantidad, 0);
+
+}
+
+
+function mensajeBloqueo(milisegundos) {
+
+    const minutos = Math.ceil(milisegundos / 60000);
+
+    return 'Demasiados intentos fallidos. Intenta de nuevo en ' +
+        minutos +
+        (minutos === 1 ? ' minuto.' : ' minutos.');
+
+}
+
+
+// Limpieza cada 10 minutos para que la memoria no crezca
+setInterval(() => {
+
+    const ahora = Date.now();
+
+    for (const [clave, registro] of intentosLogin) {
+
+        const vencido =
+            registro.bloqueadoHasta
+                ? registro.bloqueadoHasta <= ahora
+                : ahora - registro.primerIntento > VENTANA_INTENTOS_MS;
+
+        if (vencido) {
+            intentosLogin.delete(clave);
+        }
+
+    }
+
+}, 10 * 60 * 1000).unref();
+
+
 app.post('/api/auth/login', async (req, res) => {
 
     const {
@@ -274,7 +598,12 @@ app.post('/api/auth/login', async (req, res) => {
     } = req.body;
 
 
-    if (!correo || !password) {
+    if (
+        typeof correo !== 'string' ||
+        typeof password !== 'string' ||
+        !correo.trim() ||
+        !password
+    ) {
 
         return res.status(400).json({
             mensaje:
@@ -282,6 +611,74 @@ app.post('/api/auth/login', async (req, res) => {
         });
 
     }
+
+
+    const claveCorreo =
+        'correo:' + correo.trim().toLowerCase();
+
+    const claveIp =
+        'ip:' + req.ip;
+
+
+    // ¿Está bloqueado este correo o este equipo?
+    const bloqueo =
+        Math.max(
+            tiempoBloqueoRestante(claveCorreo),
+            tiempoBloqueoRestante(claveIp)
+        );
+
+    if (bloqueo > 0) {
+
+        return res.status(429).json({
+            mensaje:
+                mensajeBloqueo(bloqueo)
+        });
+
+    }
+
+
+    // Respuesta para correo o contraseña incorrectos
+    const responderCredencialesInvalidas = () => {
+
+        const restantes =
+            registrarIntentoFallido(
+                claveCorreo,
+                MAX_INTENTOS_CORREO
+            );
+
+        registrarIntentoFallido(
+            claveIp,
+            MAX_INTENTOS_IP
+        );
+
+        const bloqueoNuevo =
+            Math.max(
+                tiempoBloqueoRestante(claveCorreo),
+                tiempoBloqueoRestante(claveIp)
+            );
+
+        if (bloqueoNuevo > 0) {
+
+            return res.status(429).json({
+                mensaje:
+                    mensajeBloqueo(bloqueoNuevo)
+            });
+
+        }
+
+        // Se avisa solo cuando quedan pocos intentos
+        const aviso =
+            restantes <= 2
+                ? ' Te ' +
+                  (restantes === 1 ? 'queda 1 intento.' : 'quedan ' + restantes + ' intentos.')
+                : '';
+
+        return res.status(401).json({
+            mensaje:
+                'Correo o contraseña incorrectos.' + aviso
+        });
+
+    };
 
 
     try {
@@ -312,26 +709,13 @@ app.post('/api/auth/login', async (req, res) => {
             resultado.rows.length === 0
         ) {
 
-            return res.status(401).json({
-                mensaje:
-                    'Correo o contraseña incorrectos'
-            });
+            return responderCredencialesInvalidas();
 
         }
 
 
         const usuario =
             resultado.rows[0];
-
-
-        if (!usuario.activo) {
-
-            return res.status(403).json({
-                mensaje:
-                    'El usuario se encuentra desactivado'
-            });
-
-        }
 
 
         const passwordCorrecta =
@@ -343,12 +727,26 @@ app.post('/api/auth/login', async (req, res) => {
 
         if (!passwordCorrecta) {
 
-            return res.status(401).json({
+            return responderCredencialesInvalidas();
+
+        }
+
+
+        // Se revisa después de la contraseña para no revelar
+        // a un desconocido qué cuentas existen
+        if (!usuario.activo) {
+
+            return res.status(403).json({
                 mensaje:
-                    'Correo o contraseña incorrectos'
+                    'El usuario se encuentra desactivado'
             });
 
         }
+
+
+        // Ingreso correcto: se borran los intentos fallidos
+        intentosLogin.delete(claveCorreo);
+        intentosLogin.delete(claveIp);
 
 
         req.session.regenerate(error => {
@@ -571,7 +969,7 @@ app.post('/api/usuarios', requiereAdmin, async (req, res) => {
     }
 
     if (
-        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/
             .test(correoLimpio)
     ) {
 
@@ -715,7 +1113,7 @@ app.put('/api/usuarios/:id', requiereAdmin, async (req, res) => {
     }
 
     if (
-        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/
             .test(correoLimpio)
     ) {
 
@@ -742,7 +1140,7 @@ app.put('/api/usuarios/:id', requiereAdmin, async (req, res) => {
 
     if (
         idUsuario ===
-            req.session.usuario.id_usuario &&
+        req.session.usuario.id_usuario &&
         rol !== 'administrador'
     ) {
 
@@ -832,7 +1230,7 @@ app.put('/api/usuarios/:id', requiereAdmin, async (req, res) => {
 
         if (
             idUsuario ===
-                req.session.usuario.id_usuario
+            req.session.usuario.id_usuario
         ) {
 
             req.session.usuario.nombre =
@@ -902,7 +1300,7 @@ app.patch('/api/usuarios/:id/estado', requiereAdmin, async (req, res) => {
 
     if (
         idUsuario ===
-            req.session.usuario.id_usuario &&
+        req.session.usuario.id_usuario &&
         !activo
     ) {
 
@@ -1097,14 +1495,16 @@ app.patch('/api/usuarios/:id/password', requiereAdmin, async (req, res) => {
 
 
 // Ruta para obtener el inventario
-app.get('/api/inventario',requiereAutenticacion, async (req, res) => {
+app.get('/api/inventario', requiereAutenticacion, async (req, res) => {
 
     try {
 
         const resultado = await pool.query(`
             SELECT
                 i.id_inventario,
+                p.id_producto,
                 p.nombre AS producto,
+                ${SQL_VERSION_IMAGEN} AS imagen_version,
                 v.color,
                 v.talla,
                 s.nombre AS sucursal,
@@ -1136,12 +1536,14 @@ app.get('/api/inventario',requiereAutenticacion, async (req, res) => {
 
 
 // Ruta para registrar una venta
-app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
+app.post('/api/ventas', requiereAutenticacion, async (req, res) => {
 
     const {
         id_cliente,
         canal,
         estado_pago,
+        metodo_pago,
+        observaciones,
         items
     } = req.body;
 
@@ -1165,7 +1567,7 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
 
     const canalVenta =
         typeof canal === 'string' &&
-        canal.trim()
+            canal.trim()
             ? canal.trim()
             : 'Local';
 
@@ -1187,7 +1589,7 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
 
     const estadoPago =
         typeof estado_pago === 'string' &&
-        estado_pago.trim()
+            estado_pago.trim()
             ? estado_pago.trim()
             : 'Pagado';
 
@@ -1202,6 +1604,41 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
         return res.status(400).json({
             mensaje:
                 'El estado de pago no es válido'
+        });
+
+    }
+
+
+    // Método de pago: obligatorio si la venta se paga ahora.
+    // Las pendientes lo registran al marcarse como pagadas.
+    const metodoPago =
+        estadoPago === 'Pagado'
+            ? (typeof metodo_pago === 'string' ? metodo_pago.trim() : '')
+            : null;
+
+    if (
+        estadoPago === 'Pagado' &&
+        !METODOS_PAGO.includes(metodoPago)
+    ) {
+
+        return res.status(400).json({
+            mensaje:
+                'Elige el método de pago: Efectivo, Transferencia o Tarjeta'
+        });
+
+    }
+
+
+    const notaVenta =
+        typeof observaciones === 'string' && observaciones.trim()
+            ? observaciones.trim()
+            : null;
+
+    if (notaVenta && notaVenta.length > 300) {
+
+        return res.status(400).json({
+            mensaje:
+                'La nota no puede superar los 300 caracteres'
         });
 
     }
@@ -1241,11 +1678,54 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
         }
 
 
+        // Descuento de esta prenda: por % o por monto en pesos
+        const tipoDescuentoLinea =
+            item.descuento_tipo === 'porcentaje' || item.descuento_tipo === 'monto'
+                ? item.descuento_tipo
+                : null;
+
+        const valorDescuentoLinea =
+            tipoDescuentoLinea &&
+            item.descuento_valor !== '' &&
+            item.descuento_valor !== null &&
+            item.descuento_valor !== undefined
+                ? Number(item.descuento_valor)
+                : 0;
+
+        if (
+            !Number.isFinite(valorDescuentoLinea) ||
+            valorDescuentoLinea < 0 ||
+            (tipoDescuentoLinea === 'porcentaje' && valorDescuentoLinea > 100) ||
+            (tipoDescuentoLinea === 'monto' && !Number.isInteger(valorDescuentoLinea))
+        ) {
+
+            return res.status(400).json({
+                mensaje:
+                    'El descuento de una prenda no es válido'
+            });
+
+        }
+
+
         const clave =
             `${idVariante}-${idSucursal}`;
 
 
         if (agrupados.has(clave)) {
+
+            // Una prenda repetida no puede llevar descuento:
+            // no se sabría a cuál de las dos aplicarlo
+            if (
+                valorDescuentoLinea > 0 ||
+                agrupados.get(clave).descuento_valor > 0
+            ) {
+
+                return res.status(400).json({
+                    mensaje:
+                        'Una misma prenda aparece dos veces con descuento. Júntalas en una sola línea'
+                });
+
+            }
 
             agrupados.get(clave).cantidad +=
                 cantidad;
@@ -1260,7 +1740,13 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
                     idSucursal,
 
                 cantidad:
-                    cantidad
+                    cantidad,
+
+                descuento_tipo:
+                    valorDescuentoLinea > 0 ? tipoDescuentoLinea : null,
+
+                descuento_valor:
+                    valorDescuentoLinea
             });
 
         }
@@ -1436,19 +1922,61 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
             const precio =
                 Number(producto.precio);
 
-
-            total +=
+            // Descuento de la prenda, calculado con el precio real
+            const brutoLinea =
                 precio *
                 item.cantidad;
 
+            const porcentajeLinea =
+                item.descuento_tipo === 'porcentaje'
+                    ? Math.round(item.descuento_valor * 100) / 100
+                    : 0;
+
+            const descuentoLinea =
+                item.descuento_tipo === 'porcentaje'
+                    ? Math.round(brutoLinea * porcentajeLinea / 100)
+                    : item.descuento_tipo === 'monto'
+                        ? item.descuento_valor
+                        : 0;
+
+            if (descuentoLinea > brutoLinea) {
+
+                await client.query(
+                    'ROLLBACK'
+                );
+
+                return res.status(400).json({
+                    mensaje:
+                        `El descuento de ${producto.nombre} no puede ser mayor que su precio`
+                });
+
+            }
+
+
+            total +=
+                brutoLinea -
+                descuentoLinea;
+
 
             productosValidados.push({
+
+                descuento_porcentaje:
+                    porcentajeLinea,
+
+                descuento_monto:
+                    descuentoLinea,
 
                 id_inventario:
                     producto.id_inventario,
 
                 id_variante:
                     producto.id_variante,
+
+                id_sucursal:
+                    item.id_sucursal,
+
+                stock_actual:
+                    producto.stock_actual,
 
                 cantidad:
                     item.cantidad,
@@ -1459,6 +1987,20 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
             });
 
         }
+
+
+        // ============================
+        // TOTAL
+        // Solo hay descuentos por prenda (ya restados en "total").
+        // El descuento a toda la venta se eliminó: se guarda en 0.
+        // ============================
+
+        const subtotal =
+            total;
+
+        const porcentajeDescuento = 0;
+
+        const montoDescuento = 0;
 
 
         // ============================
@@ -1473,7 +2015,13 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
                     id_sucursal,
                     canal,
                     estado_pago,
-                    total
+                    subtotal,
+                    descuento_porcentaje,
+                    descuento_monto,
+                    total,
+                    metodo_pago,
+                    observaciones,
+                    fecha_pago
                 )
 
                 VALUES (
@@ -1481,18 +2029,33 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
                     $2,
                     $3,
                     $4,
-                    $5,
-                    $6
+                    $5::varchar,
+                    $6,
+                    $7,
+                    $8,
+                    $9,
+                    $10,
+                    $11,
+                    CASE
+                        WHEN $5::varchar = 'Pagado'
+                            THEN CURRENT_TIMESTAMP
+                        ELSE NULL
+                    END
                 )
 
-                RETURNING id_venta
+                RETURNING id_venta, fecha
             `, [
                 req.session.usuario.id_usuario,
                 id_cliente || null,
                 idSucursalVenta,
                 canalVenta,
                 estadoPago,
-                total
+                subtotal,
+                porcentajeDescuento,
+                montoDescuento,
+                total,
+                metodoPago,
+                notaVenta
             ]);
 
 
@@ -1515,20 +2078,26 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
                     id_venta,
                     id_variante,
                     cantidad,
-                    precio_unitario
+                    precio_unitario,
+                    descuento_porcentaje,
+                    descuento_monto
                 )
 
                 VALUES (
                     $1,
                     $2,
                     $3,
-                    $4
+                    $4,
+                    $5,
+                    $6
                 )
             `, [
                 idVenta,
                 producto.id_variante,
                 producto.cantidad,
-                producto.precio
+                producto.precio,
+                producto.descuento_porcentaje,
+                producto.descuento_monto
             ]);
 
 
@@ -1543,6 +2112,17 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
                 producto.cantidad,
                 producto.id_inventario
             ]);
+
+
+            await registrarMovimientoStock(client, {
+                id_variante: producto.id_variante,
+                id_sucursal: producto.id_sucursal,
+                tipo: 'Venta',
+                stock_anterior: Number(producto.stock_actual),
+                stock_nuevo: Number(producto.stock_actual) - producto.cantidad,
+                id_usuario: req.session.usuario.id_usuario,
+                id_venta: idVenta
+            });
 
         }
 
@@ -1561,6 +2141,15 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
 
             idVenta:
                 idVenta,
+
+            fecha:
+                ventaCreada.rows[0].fecha,
+
+            subtotal:
+                subtotal,
+
+            descuento:
+                montoDescuento,
 
             total:
                 total
@@ -1592,7 +2181,7 @@ app.post('/api/ventas',requiereAutenticacion, async (req, res) => {
 
 });
 
-app.get('/api/opciones-venta',requiereAutenticacion, async (req, res) => {
+app.get('/api/opciones-venta', requiereAutenticacion, async (req, res) => {
 
     try {
 
@@ -1600,8 +2189,10 @@ app.get('/api/opciones-venta',requiereAutenticacion, async (req, res) => {
             SELECT
                 v.id_variante,
                 s.id_sucursal,
+                p.id_producto,
                 p.nombre AS producto,
                 p.precio,
+                ${SQL_VERSION_IMAGEN} AS imagen_version,
                 v.color,
                 v.talla,
                 s.nombre AS sucursal,
@@ -1664,6 +2255,7 @@ app.get(
                         WHERE
                             fecha::date = CURRENT_DATE
                             AND id_usuario = $1
+                            AND anulada = FALSE
                     `, [
                         usuario.id_usuario
                     ]);
@@ -1701,6 +2293,7 @@ app.get(
 
                         WHERE
                             v.id_usuario = $1
+                            AND v.anulada = FALSE
 
                         ORDER BY
                             v.fecha DESC
@@ -1751,18 +2344,27 @@ app.get(
                     SELECT
                         COALESCE(SUM(total), 0) AS total
                     FROM ventas
-                    WHERE fecha::date = CURRENT_DATE
+                    WHERE
+                        fecha::date = CURRENT_DATE
+                        AND anulada = FALSE
                 `);
 
 
             const ventasMes =
                 await pool.query(`
-                    SELECT
-                        COALESCE(SUM(total), 0) AS total
+                        SELECT
+                        COALESCE(SUM(total), 0) AS total,
+                        COALESCE(
+                            SUM(total) FILTER (
+                                WHERE estado_pago = 'Pendiente'
+                            ),
+                            0
+                        ) AS por_cobrar
                     FROM ventas
                     WHERE
                         DATE_TRUNC('month', fecha) =
                         DATE_TRUNC('month', CURRENT_DATE)
+                        AND anulada = FALSE
                 `);
 
 
@@ -1808,6 +2410,7 @@ app.get(
 
                     LEFT JOIN ventas v
                         ON v.fecha::date = d.fecha
+                        AND v.anulada = FALSE
 
                     GROUP BY d.fecha
 
@@ -1828,7 +2431,8 @@ app.get(
 
                     LEFT JOIN ventas v
                         ON v.id_sucursal =
-                           s.id_sucursal
+                        s.id_sucursal
+                        AND v.anulada = FALSE
                         AND DATE_TRUNC(
                             'month',
                             v.fecha
@@ -1871,7 +2475,8 @@ app.get(
                            p.id_producto
 
                     WHERE
-                        DATE_TRUNC(
+                        ve.anulada = FALSE
+                        AND DATE_TRUNC(
                             'month',
                             ve.fecha
                         ) =
@@ -1907,6 +2512,12 @@ app.get(
                 ventasMes:
                     Number(
                         ventasMes.rows[0].total
+                    ),
+
+                    
+                porCobrarMes:
+                    Number(
+                        ventasMes.rows[0].por_cobrar
                     ),
 
                 stockTotal:
@@ -1949,7 +2560,7 @@ app.get(
     }
 );
 
-app.get('/api/categorias',requiereAutenticacion, async (req, res) => {
+app.get('/api/categorias', requiereAutenticacion, async (req, res) => {
 
     try {
 
@@ -1976,7 +2587,7 @@ app.get('/api/categorias',requiereAutenticacion, async (req, res) => {
 
 });
 
-app.get('/api/productos',requiereAutenticacion, async (req, res) => {
+app.get('/api/productos', requiereAutenticacion, async (req, res) => {
 
     try {
 
@@ -1988,7 +2599,8 @@ app.get('/api/productos',requiereAutenticacion, async (req, res) => {
                 p.id_categoria,
                 p.precio,
                 p.activo,
-                c.nombre AS categoria
+                c.nombre AS categoria,
+                ${SQL_VERSION_IMAGEN} AS imagen_version
             FROM productos p
             JOIN categorias c
                 ON p.id_categoria = c.id_categoria
@@ -2008,6 +2620,184 @@ app.get('/api/productos',requiereAutenticacion, async (req, res) => {
     }
 
 });
+
+// =====================================
+// FOTO DEL PRODUCTO
+// Se guarda en la tabla producto_imagenes (una por producto).
+// =====================================
+
+const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_BYTES_IMAGEN = 2 * 1024 * 1024;
+
+// Revisa que los bytes sean de verdad una imagen del tipo indicado
+function esImagenValida(datos, tipo) {
+
+    if (tipo === 'image/jpeg') {
+        return datos[0] === 0xFF && datos[1] === 0xD8 && datos[2] === 0xFF;
+    }
+
+    if (tipo === 'image/png') {
+        return datos.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]));
+    }
+
+    if (tipo === 'image/webp') {
+        return datos.subarray(0, 4).toString('ascii') === 'RIFF' &&
+            datos.subarray(8, 12).toString('ascii') === 'WEBP';
+    }
+
+    return false;
+
+}
+
+// Versión de la foto (para que el navegador la guarde en caché
+// y la vuelva a pedir solo cuando cambia). Se usa en varios SELECT.
+const SQL_VERSION_IMAGEN = `(
+    SELECT FLOOR(EXTRACT(EPOCH FROM pi.actualizada) * 1000)::bigint
+    FROM producto_imagenes pi
+    WHERE pi.id_producto = p.id_producto
+)`;
+
+
+app.get('/api/productos/:id/imagen', requiereAutenticacion, async (req, res) => {
+
+    const idProducto = Number(req.params.id);
+
+    if (!esIdValido(idProducto)) {
+        return res.status(400).json({ mensaje: 'Producto no válido' });
+    }
+
+    try {
+
+        const resultado = await pool.query(
+            'SELECT datos, tipo FROM producto_imagenes WHERE id_producto = $1',
+            [idProducto]
+        );
+
+        if (resultado.rowCount === 0) {
+            return res.status(404).json({ mensaje: 'El producto no tiene foto' });
+        }
+
+        res.set({
+            'Content-Type': resultado.rows[0].tipo,
+            'X-Content-Type-Options': 'nosniff',
+            // La URL lleva ?v=<versión>: si la foto cambia, cambia la URL
+            'Cache-Control': req.query.v
+                ? 'private, max-age=31536000, immutable'
+                : 'private, no-cache'
+        });
+
+        res.send(resultado.rows[0].datos);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({ mensaje: 'Error al obtener la foto' });
+
+    }
+
+});
+
+
+app.put('/api/productos/:id/imagen', requiereAdmin, async (req, res) => {
+
+    const idProducto = Number(req.params.id);
+
+    if (!esIdValido(idProducto)) {
+        return res.status(400).json({ mensaje: 'Producto no válido' });
+    }
+
+    const texto =
+        typeof req.body?.imagen === 'string'
+            ? req.body.imagen
+            : '';
+
+    const partes =
+        texto.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+
+    if (!partes) {
+        return res.status(400).json({ mensaje: 'La foto debe ser JPG, PNG o WebP' });
+    }
+
+    const tipo = partes[1];
+    const datos = Buffer.from(partes[2], 'base64');
+
+    if (datos.length === 0 || datos.length > MAX_BYTES_IMAGEN) {
+        return res.status(400).json({ mensaje: 'La foto es demasiado grande (máximo 2 MB)' });
+    }
+
+    if (!TIPOS_IMAGEN.includes(tipo) || !esImagenValida(datos, tipo)) {
+        return res.status(400).json({ mensaje: 'El archivo no es una imagen válida' });
+    }
+
+    try {
+
+        const existe = await pool.query(
+            'SELECT 1 FROM productos WHERE id_producto = $1',
+            [idProducto]
+        );
+
+        if (existe.rowCount === 0) {
+            return res.status(404).json({ mensaje: 'El producto no existe' });
+        }
+
+        const resultado = await pool.query(`
+            INSERT INTO producto_imagenes (id_producto, datos, tipo, actualizada)
+            VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+            ON CONFLICT (id_producto) DO UPDATE SET
+                datos = EXCLUDED.datos,
+                tipo = EXCLUDED.tipo,
+                actualizada = EXCLUDED.actualizada
+            RETURNING FLOOR(EXTRACT(EPOCH FROM actualizada) * 1000)::bigint AS imagen_version
+        `, [
+            idProducto,
+            datos,
+            tipo
+        ]);
+
+        res.json({
+            mensaje: 'Foto guardada correctamente',
+            imagen_version: resultado.rows[0].imagen_version
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({ mensaje: 'Error al guardar la foto' });
+
+    }
+
+});
+
+
+app.delete('/api/productos/:id/imagen', requiereAdmin, async (req, res) => {
+
+    const idProducto = Number(req.params.id);
+
+    if (!esIdValido(idProducto)) {
+        return res.status(400).json({ mensaje: 'Producto no válido' });
+    }
+
+    try {
+
+        await pool.query(
+            'DELETE FROM producto_imagenes WHERE id_producto = $1',
+            [idProducto]
+        );
+
+        res.json({ mensaje: 'Foto eliminada' });
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({ mensaje: 'Error al eliminar la foto' });
+
+    }
+
+});
+
 
 app.get('/api/productos/:id/variantes', requiereAutenticacion, async (req, res) => {
 
@@ -2069,30 +2859,19 @@ app.get('/api/productos/:id/variantes', requiereAutenticacion, async (req, res) 
 
 app.post('/api/productos', requiereAdmin, async (req, res) => {
 
-    const {
-        nombre,
-        descripcion,
-        id_categoria,
-        precio
-    } = req.body;
+    const validacion = validarDatosProducto(req.body);
+
+    if (validacion.error) {
+
+        return res.status(400).json({
+            mensaje: validacion.error
+        });
+
+    }
+
+    const producto = validacion.datos;
 
     try {
-
-        if (!nombre || !id_categoria || precio === undefined) {
-
-            return res.status(400).json({
-                mensaje: 'Faltan datos obligatorios'
-            });
-
-        }
-
-        if (Number(precio) < 0) {
-
-            return res.status(400).json({
-                mensaje: 'El precio no puede ser negativo'
-            });
-
-        }
 
         const resultado = await pool.query(`
             INSERT INTO productos (
@@ -2104,10 +2883,10 @@ app.post('/api/productos', requiereAdmin, async (req, res) => {
             VALUES ($1, $2, $3, $4)
             RETURNING *
         `, [
-            nombre,
-            descripcion || null,
-            id_categoria,
-            precio
+            producto.nombre,
+            producto.descripcion,
+            producto.id_categoria,
+            producto.precio
         ]);
 
         res.status(201).json({
@@ -2119,6 +2898,15 @@ app.post('/api/productos', requiereAdmin, async (req, res) => {
 
         console.error(error);
 
+        // La categoría no existe
+        if (error.code === '23503') {
+
+            return res.status(400).json({
+                mensaje: 'La categoría seleccionada no existe'
+            });
+
+        }
+
         res.status(500).json({
             mensaje: 'Error al agregar producto'
         });
@@ -2127,11 +2915,29 @@ app.post('/api/productos', requiereAdmin, async (req, res) => {
 
 });
 
+// Normaliza tallas a un formato único: mayúsculas, sin espacios
+// y con prefijo numérico (XXL -> 2XL, XXXL -> 3XL, ...)
+const normalizarTalla = talla => {
+
+    if (typeof talla !== 'string') {
+        return '';
+    }
+
+    const limpia = talla.trim().toUpperCase().replace(/\s+/g, '');
+
+    const multiX = limpia.match(/^(X{2,})L$/);
+
+    return multiX
+        ? `${multiX[1].length}XL`
+        : limpia;
+
+};
+
 app.post('/api/variantes', requiereAdmin, async (req, res) => {
 
     const {
         id_producto,
-        talla,
+        talla: tallaRecibida,
         color,
         sku,
         stock_rancagua,
@@ -2140,10 +2946,62 @@ app.post('/api/variantes', requiereAdmin, async (req, res) => {
         minimo_bodega
     } = req.body;
 
+    const talla = normalizarTalla(tallaRecibida);
+
     if (!id_producto || !talla || !color) {
         return res.status(400).json({
             mensaje: 'Producto, talla y color son obligatorios'
         });
+    }
+
+    
+    // Stock: entero >= 0 (vacío = 0)
+    const validarStock = valor => {
+
+        if (valor === '' || valor === null || valor === undefined) {
+            return 0;
+        }
+
+        const numero = Number(valor);
+
+        return Number.isInteger(numero) && numero >= 0
+            ? numero
+            : NaN;
+
+    };
+
+    // Mínimo: entero >= 0 (vacío = sin mínimo)
+    const validarMinimo = valor => {
+
+        if (valor === '' || valor === null || valor === undefined) {
+            return null;
+        }
+
+        const numero = Number(valor);
+
+        return Number.isInteger(numero) && numero >= 0
+            ? numero
+            : NaN;
+
+    };
+
+    const stockRancagua = validarStock(stock_rancagua);
+    const stockBodega = validarStock(stock_bodega);
+    const minimoRancagua = validarMinimo(minimo_rancagua);
+    const minimoBodega = validarMinimo(minimo_bodega);
+
+    if (
+        Number.isNaN(stockRancagua) ||
+        Number.isNaN(stockBodega) ||
+        Number.isNaN(minimoRancagua) ||
+        Number.isNaN(minimoBodega)
+    ) {
+
+        return res.status(400).json({
+            mensaje:
+                'Los valores de stock deben ser números enteros iguales o mayores a 0'
+        });
+
     }
 
     const client = await pool.connect();
@@ -2204,13 +3062,18 @@ app.post('/api/variantes', requiereAdmin, async (req, res) => {
             `, [
                 idVariante,
                 rancagua.id_sucursal,
-                Number(stock_rancagua) || 0,
-                minimo_rancagua === '' ||
-                minimo_rancagua === null ||
-                minimo_rancagua === undefined
-                    ? null
-                    : Number(minimo_rancagua)
+                stockRancagua,
+                minimoRancagua
             ]);
+
+            await registrarMovimientoStock(client, {
+                id_variante: idVariante,
+                id_sucursal: rancagua.id_sucursal,
+                tipo: 'Stock inicial',
+                stock_anterior: 0,
+                stock_nuevo: stockRancagua,
+                id_usuario: req.session.usuario.id_usuario
+            });
 
         }
 
@@ -2229,13 +3092,18 @@ app.post('/api/variantes', requiereAdmin, async (req, res) => {
             `, [
                 idVariante,
                 bodega.id_sucursal,
-                Number(stock_bodega) || 0,
-                minimo_bodega === '' ||
-                minimo_bodega === null ||
-                minimo_bodega === undefined
-                    ? null
-                    : Number(minimo_bodega)
+                stockBodega,
+                minimoBodega
             ]);
+
+            await registrarMovimientoStock(client, {
+                id_variante: idVariante,
+                id_sucursal: bodega.id_sucursal,
+                tipo: 'Stock inicial',
+                stock_anterior: 0,
+                stock_nuevo: stockBodega,
+                id_usuario: req.session.usuario.id_usuario
+            });
 
         }
 
@@ -2288,10 +3156,7 @@ app.put('/api/variantes/:id', requiereAdmin, async (req, res) => {
         minimo_bodega
     } = req.body;
 
-    const tallaLimpia =
-        typeof talla === 'string'
-            ? talla.trim()
-            : '';
+    const tallaLimpia = normalizarTalla(talla);
 
     const colorLimpio =
         typeof color === 'string'
@@ -2310,8 +3175,8 @@ app.put('/api/variantes/:id', requiereAdmin, async (req, res) => {
 
         return Number.isInteger(numero) &&
             numero >= 0
-                ? numero
-                : null;
+            ? numero
+            : null;
 
     };
 
@@ -2332,8 +3197,8 @@ app.put('/api/variantes/:id', requiereAdmin, async (req, res) => {
 
         return Number.isInteger(numero) &&
             numero >= 0
-                ? numero
-                : NaN;
+            ? numero
+            : NaN;
 
     };
 
@@ -2468,6 +3333,19 @@ app.put('/api/variantes/:id', requiereAdmin, async (req, res) => {
             }
         ];
 
+        // Stock que había antes del cambio (para el registro)
+        const stockPrevio =
+            await client.query(`
+                SELECT
+                    id_sucursal,
+                    stock_actual
+                FROM inventario
+                WHERE id_variante = $1
+                FOR UPDATE
+            `, [
+                idVariante
+            ]);
+
         for (
             const datos
             of datosSucursal
@@ -2520,6 +3398,22 @@ app.put('/api/variantes/:id', requiereAdmin, async (req, res) => {
                 datos.minimo
             ]);
 
+            const previo =
+                stockPrevio.rows.find(
+                    fila =>
+                        fila.id_sucursal ===
+                        sucursal.id_sucursal
+                );
+
+            await registrarMovimientoStock(client, {
+                id_variante: idVariante,
+                id_sucursal: sucursal.id_sucursal,
+                tipo: 'Edición de variante',
+                stock_anterior: previo ? Number(previo.stock_actual) : 0,
+                stock_nuevo: datos.stock,
+                id_usuario: req.session.usuario.id_usuario
+            });
+
         }
 
         await client.query(
@@ -2569,10 +3463,18 @@ app.put('/api/variantes/:id', requiereAdmin, async (req, res) => {
 });
 
 
-app.patch('/api/productos/:id/estado',requiereAdmin, async (req, res) => {
+app.patch('/api/productos/:id/estado', requiereAdmin, async (req, res) => {
 
     const idProducto = Number(req.params.id);
     const { activo } = req.body;
+
+    if (!esIdValido(idProducto) || typeof activo !== 'boolean') {
+
+        return res.status(400).json({
+            mensaje: 'Datos de producto no válidos'
+        });
+
+    }
 
     try {
 
@@ -2611,34 +3513,31 @@ app.patch('/api/productos/:id/estado',requiereAdmin, async (req, res) => {
 
 });
 
-app.put('/api/productos/:id',requiereAdmin, async (req, res) => {
+app.put('/api/productos/:id', requiereAdmin, async (req, res) => {
 
     const idProducto = Number(req.params.id);
 
-    const {
-        nombre,
-        descripcion,
-        id_categoria,
-        precio
-    } = req.body;
+    if (!esIdValido(idProducto)) {
+
+        return res.status(400).json({
+            mensaje: 'Producto no válido'
+        });
+
+    }
+
+    const validacion = validarDatosProducto(req.body);
+
+    if (validacion.error) {
+
+        return res.status(400).json({
+            mensaje: validacion.error
+        });
+
+    }
+
+    const producto = validacion.datos;
 
     try {
-
-        if (!nombre || !id_categoria || precio === undefined) {
-
-            return res.status(400).json({
-                mensaje: 'Faltan datos obligatorios'
-            });
-
-        }
-
-        if (Number(precio) < 0) {
-
-            return res.status(400).json({
-                mensaje: 'El precio no puede ser negativo'
-            });
-
-        }
 
         const resultado = await pool.query(`
             UPDATE productos
@@ -2650,10 +3549,10 @@ app.put('/api/productos/:id',requiereAdmin, async (req, res) => {
             WHERE id_producto = $5
             RETURNING *
         `, [
-            nombre,
-            descripcion || null,
-            id_categoria,
-            precio,
+            producto.nombre,
+            producto.descripcion,
+            producto.id_categoria,
+            producto.precio,
             idProducto
         ]);
 
@@ -2674,6 +3573,14 @@ app.put('/api/productos/:id',requiereAdmin, async (req, res) => {
 
         console.error(error);
 
+        if (error.code === '23503') {
+
+            return res.status(400).json({
+                mensaje: 'La categoría seleccionada no existe'
+            });
+
+        }
+
         res.status(500).json({
             mensaje: 'Error al actualizar producto'
         });
@@ -2682,7 +3589,7 @@ app.put('/api/productos/:id',requiereAdmin, async (req, res) => {
 
 });
 
-app.patch('/api/inventario/:id',requiereAdmin, async (req, res) => {
+app.patch('/api/inventario/:id', requiereAdmin, async (req, res) => {
 
     const idInventario = Number(req.params.id);
 
@@ -2691,14 +3598,27 @@ app.patch('/api/inventario/:id',requiereAdmin, async (req, res) => {
         stock_minimo
     } = req.body;
 
+    if (!esIdValido(idInventario)) {
+
+        return res.status(400).json({
+            mensaje: 'Registro de inventario no válido'
+        });
+
+    }
+
     const stockActualNumero = Number(stock_actual);
 
     const stockMinimoNumero =
         stock_minimo === '' ||
-        stock_minimo === null ||
-        stock_minimo === undefined
+            stock_minimo === null ||
+            stock_minimo === undefined
             ? null
             : Number(stock_minimo);
+
+    const motivo =
+        typeof req.body.motivo === 'string'
+            ? req.body.motivo.trim()
+            : '';
 
     // Validaciones
     if (
@@ -2722,9 +3642,42 @@ app.patch('/api/inventario/:id',requiereAdmin, async (req, res) => {
         });
     }
 
+    if (motivo.length > 200) {
+        return res.status(400).json({
+            mensaje: 'El motivo no puede superar los 200 caracteres'
+        });
+    }
+
+    const client = await pool.connect();
+
     try {
 
-        const resultado = await pool.query(`
+        await client.query('BEGIN');
+
+        // Stock actual antes del cambio (bloqueado hasta terminar)
+        const anterior = await client.query(`
+            SELECT
+                id_variante,
+                id_sucursal,
+                stock_actual
+            FROM inventario
+            WHERE id_inventario = $1
+            FOR UPDATE
+        `, [
+            idInventario
+        ]);
+
+        if (anterior.rows.length === 0) {
+
+            await client.query('ROLLBACK');
+
+            return res.status(404).json({
+                mensaje: 'Registro de inventario no encontrado'
+            });
+
+        }
+
+        const resultado = await client.query(`
             UPDATE inventario
             SET
                 stock_actual = $1,
@@ -2737,13 +3690,17 @@ app.patch('/api/inventario/:id',requiereAdmin, async (req, res) => {
             idInventario
         ]);
 
-        if (resultado.rows.length === 0) {
+        await registrarMovimientoStock(client, {
+            id_variante: anterior.rows[0].id_variante,
+            id_sucursal: anterior.rows[0].id_sucursal,
+            tipo: 'Ajuste manual',
+            stock_anterior: Number(anterior.rows[0].stock_actual),
+            stock_nuevo: stockActualNumero,
+            motivo: motivo,
+            id_usuario: req.session.usuario.id_usuario
+        });
 
-            return res.status(404).json({
-                mensaje: 'Registro de inventario no encontrado'
-            });
-
-        }
+        await client.query('COMMIT');
 
         res.json({
             mensaje: 'Inventario actualizado correctamente',
@@ -2752,22 +3709,125 @@ app.patch('/api/inventario/:id',requiereAdmin, async (req, res) => {
 
     } catch (error) {
 
+        await client.query('ROLLBACK');
+
         console.error(error);
 
         res.status(500).json({
             mensaje: 'Error al actualizar inventario'
         });
 
+    } finally {
+
+        client.release();
+
     }
 
 });
 
-app.get('/api/clientes/opciones',requiereAutenticacion, async (req, res) => {
 
-        try {
+// =====================================
+// VER MOVIMIENTOS DE STOCK
+// - /api/inventario/:id/movimientos -> de un producto/talla/sucursal
+// - /api/movimientos-stock          -> los más recientes de todo
+// =====================================
 
-            const resultado =
-                await pool.query(`
+const CONSULTA_MOVIMIENTOS = `
+    SELECT
+        m.id_movimiento,
+        m.fecha,
+        m.tipo,
+        m.stock_anterior,
+        m.stock_nuevo,
+        m.stock_nuevo - m.stock_anterior AS diferencia,
+        m.motivo,
+        m.id_venta,
+        u.nombre AS usuario,
+        p.nombre AS producto,
+        va.color,
+        va.talla,
+        s.nombre AS sucursal
+    FROM movimientos_stock m
+    JOIN variantes va
+        ON m.id_variante = va.id_variante
+    JOIN productos p
+        ON va.id_producto = p.id_producto
+    JOIN sucursales s
+        ON m.id_sucursal = s.id_sucursal
+    LEFT JOIN usuarios u
+        ON m.id_usuario = u.id_usuario
+`;
+
+app.get('/api/inventario/:id/movimientos', requiereAutenticacion, async (req, res) => {
+
+    const idInventario = Number(req.params.id);
+
+    if (!esIdValido(idInventario)) {
+
+        return res.status(400).json({
+            mensaje: 'Registro de inventario no válido'
+        });
+
+    }
+
+    try {
+
+        const resultado = await pool.query(`
+            ${CONSULTA_MOVIMIENTOS}
+            JOIN inventario i
+                ON i.id_variante = m.id_variante
+                AND i.id_sucursal = m.id_sucursal
+            WHERE i.id_inventario = $1
+            ORDER BY m.fecha DESC, m.id_movimiento DESC
+            LIMIT 100
+        `, [
+            idInventario
+        ]);
+
+        res.json(resultado.rows);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al obtener los movimientos de stock'
+        });
+
+    }
+
+});
+
+app.get('/api/movimientos-stock', requiereAutenticacion, async (req, res) => {
+
+    try {
+
+        const resultado = await pool.query(`
+            ${CONSULTA_MOVIMIENTOS}
+            ORDER BY m.fecha DESC, m.id_movimiento DESC
+            LIMIT 100
+        `);
+
+        res.json(resultado.rows);
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al obtener los movimientos de stock'
+        });
+
+    }
+
+});
+
+app.get('/api/clientes/opciones', requiereAutenticacion, async (req, res) => {
+
+    try {
+
+        const resultado =
+            await pool.query(`
                     SELECT
                         id_cliente,
                         nombre,
@@ -2777,22 +3837,22 @@ app.get('/api/clientes/opciones',requiereAutenticacion, async (req, res) => {
                     ORDER BY nombre
                 `);
 
-            res.json(
-                resultado.rows
-            );
+        res.json(
+            resultado.rows
+        );
 
-        } catch (error) {
+    } catch (error) {
 
-            console.error(error);
+        console.error(error);
 
-            res.status(500).json({
-                mensaje:
-                    'Error al obtener clientes'
-            });
-
-        }
+        res.status(500).json({
+            mensaje:
+                'Error al obtener clientes'
+        });
 
     }
+
+}
 );
 
 
@@ -2831,22 +3891,17 @@ app.get('/api/clientes', requiereAutenticacion, async (req, res) => {
 
 app.post('/api/clientes', requiereAutenticacion, async (req, res) => {
 
-    const {
-        nombre,
-        rut,
-        telefono,
-        correo,
-        direccion,
-        comuna
-    } = req.body;
+    const validacion = validarDatosCliente(req.body);
 
-    if (!nombre || !nombre.trim()) {
+    if (validacion.error) {
 
         return res.status(400).json({
-            mensaje: 'El nombre es obligatorio'
+            mensaje: validacion.error
         });
 
     }
+
+    const cliente = validacion.datos;
 
     try {
 
@@ -2862,12 +3917,12 @@ app.post('/api/clientes', requiereAutenticacion, async (req, res) => {
             VALUES ($1, $2, $3, $4, $5, $6)
             RETURNING *
         `, [
-            nombre.trim(),
-            rut || null,
-            telefono || null,
-            correo || null,
-            direccion || null,
-            comuna || null
+            cliente.nombre,
+            cliente.rut,
+            cliente.telefono,
+            cliente.correo,
+            cliente.direccion,
+            cliente.comuna
         ]);
 
         res.status(201).json({
@@ -2899,22 +3954,25 @@ app.put('/api/clientes/:id', requiereAutenticacion, async (req, res) => {
 
     const idCliente = Number(req.params.id);
 
-    const {
-        nombre,
-        rut,
-        telefono,
-        correo,
-        direccion,
-        comuna
-    } = req.body;
-
-    if (!nombre || !nombre.trim()) {
+    if (!esIdValido(idCliente)) {
 
         return res.status(400).json({
-            mensaje: 'El nombre es obligatorio'
+            mensaje: 'Cliente no válido'
         });
 
     }
+
+    const validacion = validarDatosCliente(req.body);
+
+    if (validacion.error) {
+
+        return res.status(400).json({
+            mensaje: validacion.error
+        });
+
+    }
+
+    const cliente = validacion.datos;
 
     try {
 
@@ -2930,12 +3988,12 @@ app.put('/api/clientes/:id', requiereAutenticacion, async (req, res) => {
             WHERE id_cliente = $7
             RETURNING *
         `, [
-            nombre.trim(),
-            rut || null,
-            telefono || null,
-            correo || null,
-            direccion || null,
-            comuna || null,
+            cliente.nombre,
+            cliente.rut,
+            cliente.telefono,
+            cliente.correo,
+            cliente.direccion,
+            cliente.comuna,
             idCliente
         ]);
 
@@ -2972,10 +4030,18 @@ app.put('/api/clientes/:id', requiereAutenticacion, async (req, res) => {
 
 });
 
-app.patch('/api/clientes/:id/estado',requiereAdmin, async (req, res) => {
+app.patch('/api/clientes/:id/estado', requiereAdmin, async (req, res) => {
 
     const idCliente = Number(req.params.id);
     const { activo } = req.body;
+
+    if (!esIdValido(idCliente) || typeof activo !== 'boolean') {
+
+        return res.status(400).json({
+            mensaje: 'Datos de cliente no válidos'
+        });
+
+    }
 
     try {
 
@@ -3015,25 +4081,56 @@ app.patch('/api/clientes/:id/estado',requiereAdmin, async (req, res) => {
 
 });
 
-app.get('/api/ventas',requiereAutenticacion, async (req, res) => {
+app.get('/api/ventas', requiereAutenticacion, async (req, res) => {
 
     try {
 
         const resultado = await pool.query(`
-            SELECT
+                        SELECT
                 v.id_venta,
                 v.fecha,
                 v.canal,
                 v.estado_pago,
+                v.fecha_pago,
+                v.subtotal,
+                v.descuento_porcentaje,
+                v.descuento_monto,
                 v.total,
+                v.metodo_pago,
+                v.observaciones,
+                v.anulada,
+                v.fecha_anulacion,
+                v.motivo_anulacion,
+                ua.nombre AS anulada_por,
                 s.nombre AS sucursal,
-                c.nombre AS cliente
+                c.nombre AS cliente,
+
+                -- Prendas vendidas, para mostrarlas en la tabla
+                COALESCE((
+                    SELECT json_agg(
+                        json_build_object(
+                            'nombre', p.nombre,
+                            'talla', va.talla,
+                            'color', va.color,
+                            'cantidad', d.cantidad
+                        )
+                        ORDER BY d.id_detalle
+                    )
+                    FROM detalle_venta d
+                    JOIN variantes va
+                        ON d.id_variante = va.id_variante
+                    JOIN productos p
+                        ON va.id_producto = p.id_producto
+                    WHERE d.id_venta = v.id_venta
+                ), '[]'::json) AS productos
             FROM ventas v
             JOIN sucursales s
                 ON v.id_sucursal = s.id_sucursal
             LEFT JOIN clientes c
                 ON v.id_cliente = c.id_cliente
-            ORDER BY v.fecha DESC
+            LEFT JOIN usuarios ua
+                ON v.id_usuario_anulacion = ua.id_usuario
+            ORDER BY v.fecha DESC, v.id_venta DESC
         `);
 
         res.json(resultado.rows);
@@ -3050,7 +4147,286 @@ app.get('/api/ventas',requiereAutenticacion, async (req, res) => {
 
 });
 
-app.get('/api/ventas/:id/detalle',requiereAutenticacion, async (req, res) => {
+// =====================================
+// MARCAR VENTA PENDIENTE COMO PAGADA
+// Solo permite pasar de Pendiente a Pagado
+// y guarda la fecha en que se pagó.
+// =====================================
+
+app.put('/api/ventas/:id/pago',requiereAutenticacion, async (req, res) => {
+
+    const idVenta = Number(req.params.id);
+
+    if (!Number.isInteger(idVenta) || idVenta <= 0) {
+
+        return res.status(400).json({
+            mensaje: 'Venta no válida'
+        });
+
+    }
+
+    const metodoPago =
+        typeof req.body?.metodo_pago === 'string'
+            ? req.body.metodo_pago.trim()
+            : '';
+
+    if (!METODOS_PAGO.includes(metodoPago)) {
+
+        return res.status(400).json({
+            mensaje: 'Elige el método de pago: Efectivo, Transferencia o Tarjeta'
+        });
+
+    }
+
+    try {
+
+        const resultado = await pool.query(`
+            UPDATE ventas
+            SET
+                estado_pago = 'Pagado',
+                fecha_pago = CURRENT_TIMESTAMP,
+                metodo_pago = $2
+            WHERE id_venta = $1
+                AND estado_pago = 'Pendiente'
+                AND anulada = FALSE
+            RETURNING
+                id_venta,
+                estado_pago,
+                fecha_pago,
+                metodo_pago
+        `, [
+            idVenta,
+            metodoPago
+        ]);
+
+        if (resultado.rowCount === 0) {
+
+            const existe = await pool.query(
+                'SELECT estado_pago, anulada FROM ventas WHERE id_venta = $1',
+                [idVenta]
+            );
+
+            if (existe.rowCount === 0) {
+
+                return res.status(404).json({
+                    mensaje: 'La venta no existe'
+                });
+
+            }
+
+            if (existe.rows[0].anulada) {
+
+                return res.status(409).json({
+                    mensaje: 'No se puede cobrar una venta anulada'
+                });
+
+            }
+
+            return res.status(409).json({
+                mensaje: 'Esta venta ya estaba pagada'
+            });
+
+        }
+
+        res.json({
+            mensaje: 'Venta marcada como pagada',
+            venta: resultado.rows[0]
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al actualizar el estado de pago'
+        });
+
+    }
+
+});
+
+// =====================================
+// ANULAR VENTA (solo administrador)
+// Devuelve el stock a la sucursal de la venta
+// y la deja marcada como anulada (no se borra).
+// =====================================
+
+app.post('/api/ventas/:id/anular', requiereAdmin, async (req, res) => {
+
+    const idVenta = Number(req.params.id);
+
+    const motivo =
+        typeof req.body.motivo === 'string'
+            ? req.body.motivo.trim()
+            : '';
+
+    if (!Number.isInteger(idVenta) || idVenta <= 0) {
+
+        return res.status(400).json({
+            mensaje: 'Venta no válida'
+        });
+
+    }
+
+    if (motivo.length < 5) {
+
+        return res.status(400).json({
+            mensaje: 'Escribe el motivo de la anulación (mínimo 5 caracteres)'
+        });
+
+    }
+
+    if (motivo.length > 300) {
+
+        return res.status(400).json({
+            mensaje: 'El motivo no puede superar los 300 caracteres'
+        });
+
+    }
+
+    const client = await pool.connect();
+
+    try {
+
+        await client.query('BEGIN');
+
+        // Se bloquea la venta para que no la anulen dos veces a la vez
+        const venta = await client.query(`
+            SELECT
+                id_venta,
+                id_sucursal,
+                anulada
+            FROM ventas
+            WHERE id_venta = $1
+            FOR UPDATE
+        `, [
+            idVenta
+        ]);
+
+        if (venta.rows.length === 0) {
+
+            await client.query('ROLLBACK');
+
+            return res.status(404).json({
+                mensaje: 'La venta no existe'
+            });
+
+        }
+
+        if (venta.rows[0].anulada) {
+
+            await client.query('ROLLBACK');
+
+            return res.status(409).json({
+                mensaje: 'Esta venta ya estaba anulada'
+            });
+
+        }
+
+        // Devolver el stock de cada producto a la sucursal de la venta
+        const detalles = await client.query(`
+            SELECT
+                id_variante,
+                SUM(cantidad) AS cantidad
+            FROM detalle_venta
+            WHERE id_venta = $1
+            GROUP BY id_variante
+        `, [
+            idVenta
+        ]);
+
+        for (const detalle of detalles.rows) {
+
+            const devuelto = await client.query(`
+                INSERT INTO inventario (
+                    id_variante,
+                    id_sucursal,
+                    stock_actual
+                )
+                VALUES ($1, $2, $3)
+
+                ON CONFLICT (
+                    id_variante,
+                    id_sucursal
+                )
+
+                DO UPDATE SET
+                    stock_actual =
+                        inventario.stock_actual + EXCLUDED.stock_actual
+
+                RETURNING stock_actual
+            `, [
+                detalle.id_variante,
+                venta.rows[0].id_sucursal,
+                Number(detalle.cantidad)
+            ]);
+
+            const stockNuevo =
+                Number(devuelto.rows[0].stock_actual);
+
+            await registrarMovimientoStock(client, {
+                id_variante: detalle.id_variante,
+                id_sucursal: venta.rows[0].id_sucursal,
+                tipo: 'Anulación de venta',
+                stock_anterior: stockNuevo - Number(detalle.cantidad),
+                stock_nuevo: stockNuevo,
+                motivo: motivo,
+                id_usuario: req.session.usuario.id_usuario,
+                id_venta: idVenta
+            });
+
+        }
+
+        const resultado = await client.query(`
+            UPDATE ventas
+            SET
+                anulada = TRUE,
+                fecha_anulacion = CURRENT_TIMESTAMP,
+                motivo_anulacion = $1,
+                id_usuario_anulacion = $2
+            WHERE id_venta = $3
+            RETURNING
+                id_venta,
+                anulada,
+                fecha_anulacion,
+                motivo_anulacion
+        `, [
+            motivo,
+            req.session.usuario.id_usuario,
+            idVenta
+        ]);
+
+        await client.query('COMMIT');
+
+        res.json({
+            mensaje: 'Venta anulada y stock devuelto',
+            venta: {
+                ...resultado.rows[0],
+                anulada_por: req.session.usuario.nombre
+            }
+        });
+
+    } catch (error) {
+
+        await client.query('ROLLBACK');
+
+        console.error(error);
+
+        res.status(500).json({
+            mensaje: 'Error al anular la venta'
+        });
+
+    } finally {
+
+        client.release();
+
+    }
+
+});
+
+app.get('/api/ventas/:id/detalle', requiereAutenticacion, async (req, res) => {
+
+    
 
     const idVenta = Number(req.params.id);
 
@@ -3063,7 +4439,10 @@ app.get('/api/ventas/:id/detalle',requiereAutenticacion, async (req, res) => {
                 v.talla,
                 d.cantidad,
                 d.precio_unitario,
-                d.cantidad * d.precio_unitario AS subtotal
+                d.descuento_porcentaje,
+                d.descuento_monto,
+                d.cantidad * d.precio_unitario AS bruto,
+                d.cantidad * d.precio_unitario - d.descuento_monto AS subtotal
             FROM detalle_venta d
             JOIN variantes v
                 ON d.id_variante = v.id_variante
@@ -3088,7 +4467,7 @@ app.get('/api/ventas/:id/detalle',requiereAutenticacion, async (req, res) => {
 
 });
 
-app.get('/api/sucursales',requiereAutenticacion, async (req, res) => {
+app.get('/api/sucursales', requiereAutenticacion, async (req, res) => {
 
     try {
 
@@ -3180,6 +4559,11 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
 
         const condiciones = [];
         const valores = [];
+        
+        // Las ventas anuladas no cuentan en los reportes
+        condiciones.push(
+            've.anulada = FALSE'
+        );
 
         if (desde) {
 
@@ -3304,6 +4688,12 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
                 ? `WHERE ${condiciones.join(' AND ')}`
                 : '';
 
+        // Lo cobrado por cada prenda = (cantidad x precio - su descuento)
+        // x la parte del descuento general que le toca a la prenda.
+        // Parte del descuento de la venta que le toca a cada producto:
+        // así los montos suman lo cobrado aunque se filtre por categoría.
+        const FACTOR_DESCUENTO = `(CASE WHEN ve.subtotal > 0 THEN ve.total / ve.subtotal ELSE 1 END)`;
+
         const desdeTablas = `
             FROM detalle_venta d
 
@@ -3329,13 +4719,13 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
                 ON ve.id_cliente = cl.id_cliente
         `;
 
-        const resumen =
+                const resumen =
             await pool.query(`
                 SELECT
                     COALESCE(
                         SUM(
-                            d.cantidad *
-                            d.precio_unitario
+                            (d.cantidad * d.precio_unitario - d.descuento_monto) *
+                            ${FACTOR_DESCUENTO}
                         ),
                         0
                     ) AS total,
@@ -3347,7 +4737,17 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
                     COALESCE(
                         SUM(d.cantidad),
                         0
-                    ) AS unidades
+                    ) AS unidades,
+
+                    COALESCE(
+                        SUM(
+                            (d.cantidad * d.precio_unitario - d.descuento_monto) *
+                            ${FACTOR_DESCUENTO}
+                        ) FILTER (
+                            WHERE ve.estado_pago = 'Pendiente'
+                        ),
+                        0
+                    ) AS por_cobrar
 
                 ${desdeTablas}
 
@@ -3360,8 +4760,8 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
                     ve.fecha::date AS fecha,
 
                     SUM(
-                        d.cantidad *
-                        d.precio_unitario
+                        (d.cantidad * d.precio_unitario - d.descuento_monto) *
+                        ${FACTOR_DESCUENTO}
                     ) AS total
 
                 ${desdeTablas}
@@ -3419,9 +4819,9 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
                     d.cantidad,
                     d.precio_unitario,
 
-                    (
-                        d.cantidad *
-                        d.precio_unitario
+                    ROUND(
+                        (d.cantidad * d.precio_unitario - d.descuento_monto) *
+                        ${FACTOR_DESCUENTO}
                     ) AS subtotal
 
                 ${desdeTablas}
@@ -3523,6 +4923,15 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
                 ? total / cantidadVentas
                 : 0;
 
+                
+        const totalPorCobrar =
+            Number(
+                resumen.rows[0].por_cobrar
+            );
+
+        const totalCobrado =
+            total - totalPorCobrar;
+
         res.json({
 
             resumen: {
@@ -3530,6 +4939,8 @@ app.get('/api/reportes', requiereAutenticacion, async (req, res) => {
                 cantidadVentas,
                 unidades,
                 ticketPromedio,
+                totalCobrado,
+                totalPorCobrar,
                 cantidadStockCritico:
                     stockCritico.rows.length
             },

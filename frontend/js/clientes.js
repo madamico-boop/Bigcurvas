@@ -417,9 +417,9 @@ function esAdministrador() {
 function aplicarFiltros() {
 
     const texto =
-        buscarCliente.value
-            .trim()
-            .toLowerCase();
+        textoBusqueda(
+            buscarCliente.value
+        );
 
     const estado =
         filtroEstadoCliente.value;
@@ -428,16 +428,18 @@ function aplicarFiltros() {
         clientesCompletos.filter(
             cliente => {
 
-                const valoresBusqueda = [
-                    cliente.nombre,
-                    cliente.rut,
-                    cliente.telefono,
-                    cliente.correo,
-                    cliente.comuna
-                ]
-                    .filter(Boolean)
-                    .join(' ')
-                    .toLowerCase();
+                const valoresBusqueda =
+                    textoBusqueda(
+                        [
+                            cliente.nombre,
+                            cliente.rut,
+                            cliente.telefono,
+                            cliente.correo,
+                            cliente.comuna
+                        ]
+                            .filter(Boolean)
+                            .join(' ')
+                    );
 
                 const coincideTexto =
                     !texto ||

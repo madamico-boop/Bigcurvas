@@ -238,15 +238,16 @@ Luego ejecutar, en este orden:
 1. `database/schema.sql`
 2. `database/datos_iniciales.sql`
 
-El primer archivo crea las tablas y relaciones.
+El primer archivo crea todas las tablas, relaciones e índices que usa el sistema. Se puede ejecutar más de una vez sin problema.
 
 El segundo agrega datos iniciales de prueba, incluyendo:
 
 - Sucursales Rancagua y Bodega.
-- Categorías.
-- Productos.
-- Variantes.
-- Stock inicial.
+- 5 categorías.
+- 17 productos con 36 variantes (tallas XL, 2XL y 3XL).
+- Stock inicial, con algunos casos bajo el mínimo y sin stock para probar las alertas.
+
+`datos_iniciales.sql` debe ejecutarse una sola vez, sobre la base recién creada. Ambos archivos corren dentro de una transacción: si algo falla, no se aplica nada a medias.
 
 ---
 

@@ -1,4 +1,48 @@
+// =====================================
+// CONFIGURACIÓN DE GRÁFICOS
+// =====================================
+
+const COLOR_PRINCIPAL = '#e0567a';
+
+const PALETA = [
+    '#e0567a',
+    '#f4a9bc',
+    '#c8466a',
+    '#f9cdd8',
+    '#b07a8c'
+];
+
+
+if (window.Chart) {
+
+    Chart.defaults.font.family =
+        'Arial, Helvetica, sans-serif';
+
+    Chart.defaults.font.size = 12;
+
+    Chart.defaults.color = '#8a8086';
+
+    Chart.defaults.plugins.tooltip.backgroundColor =
+        '#2b2329';
+
+    Chart.defaults.plugins.tooltip.padding = 10;
+
+    Chart.defaults.plugins.tooltip.cornerRadius = 8;
+
+    Chart.defaults.plugins.tooltip.titleFont = {
+        weight: 'bold'
+    };
+
+}
+
+
+// =====================================
+// CARGA PRINCIPAL
+// =====================================
+
 async function cargarDashboard() {
+
+    mostrarFechaYSaludo();
 
     try {
 
@@ -34,15 +78,20 @@ async function cargarDashboard() {
                 datos.mensaje
             );
 
+            document.getElementById(
+                'bienvenidaDashboard'
+            ).textContent =
+                'No se pudo cargar el resumen.';
+
             return;
 
         }
 
 
         document.getElementById(
-            'bienvenidaDashboard'
+            'saludoDashboard'
         ).textContent =
-            `Bienvenido/a, ${datos.nombre}`;
+            `${obtenerSaludo()}, ${primerNombre(datos.nombre)} 👋`;
 
 
         if (
@@ -50,11 +99,21 @@ async function cargarDashboard() {
             'vendedora'
         ) {
 
+            document.getElementById(
+                'bienvenidaDashboard'
+            ).textContent =
+                'Este es el resumen de tu día.';
+
             mostrarDashboardVendedora(
                 datos
             );
 
         } else {
+
+            document.getElementById(
+                'bienvenidaDashboard'
+            ).textContent =
+                'Este es el resumen general de Bigcurvas.';
 
             mostrarDashboardAdmin(
                 datos
@@ -69,6 +128,11 @@ async function cargarDashboard() {
             'Error al cargar dashboard:',
             error
         );
+
+        document.getElementById(
+            'bienvenidaDashboard'
+        ).textContent =
+            'Error al conectar con el servidor.';
 
     }
 
@@ -91,6 +155,10 @@ function mostrarDashboardAdmin(datos) {
     ).hidden = true;
 
 
+    // ============================
+    // TARJETAS
+    // ============================
+
     document.getElementById(
         'ventasHoy'
     ).textContent =
@@ -107,16 +175,29 @@ function mostrarDashboardAdmin(datos) {
         );
 
 
+    // Si hay ventas sin cobrar se muestra cuánto falta
+    document.getElementById(
+        'detalleMes'
+    ).textContent =
+        datos.porCobrarMes > 0
+            ? `${formatearDinero(datos.porCobrarMes)} por cobrar`
+            : `Acumulado de ${nombreMesActual()}`;
+
+
     document.getElementById(
         'stockTotal'
     ).textContent =
-        datos.stockTotal;
+        formatearNumero(
+            datos.stockTotal
+        );
 
 
-    document.getElementById(
-        'stockBajo'
-    ).textContent =
-        datos.stockBajo;
+    marcarStockBajo(
+        'tarjetaStockBajo',
+        'stockBajo',
+        'detalleStockBajo',
+        datos.stockBajo
+    );
 
 
     // ============================
@@ -125,200 +206,419 @@ function mostrarDashboardAdmin(datos) {
 
     const fechas =
         datos.ventas7Dias.map(
-            item => {
-
-                const fechaTexto =
-                    String(
-                        item.fecha
-                    ).slice(
-                        0,
-                        10
-                    );
-
-                const [
-                    anio,
-                    mes,
-                    dia
-                ] =
-                    fechaTexto.split(
-                        '-'
-                    );
-
-                return `${dia}/${mes}`;
-
-            }
+            item =>
+                formatearDiaCorto(
+                    item.fecha
+                )
         );
 
 
-    new Chart(
+    const totalesDias =
+        datos.ventas7Dias.map(
+            item =>
+                Number(
+                    item.total
+                )
+        );
 
-        document.getElementById(
-            'graficoVentasDias'
-        ),
 
-        {
+    const totalSemana =
+        totalesDias.reduce(
+            (suma, valor) =>
+                suma + valor,
+            0
+        );
 
-            type: 'line',
 
-            data: {
+    document.getElementById(
+        'totalSemana'
+    ).textContent =
+        `Total del período: ${formatearDinero(totalSemana)}`;
 
-                labels:
-                    fechas,
 
-                datasets: [{
+    if (totalSemana === 0) {
 
-                    label:
-                        'Ventas',
+        mostrarVacio(
+            'graficoVentasDias',
+            'vacioVentasDias'
+        );
 
-                    data:
-                        datos.ventas7Dias.map(
-                            item =>
-                                Number(
-                                    item.total
-                                )
-                        )
+    } else {
 
-                }]
+        const canvasDias =
+            document.getElementById(
+                'graficoVentasDias'
+            );
 
-            },
+        const contexto =
+            canvasDias.getContext('2d');
 
-            options: {
+        const degradado =
+            contexto.createLinearGradient(
+                0,
+                0,
+                0,
+                280
+            );
 
-                responsive: true,
+        degradado.addColorStop(
+            0,
+            'rgba(224, 86, 122, 0.28)'
+        );
 
-                plugins: {
+        degradado.addColorStop(
+            1,
+            'rgba(224, 86, 122, 0)'
+        );
 
-                    legend: {
-                        display: false
+
+        new Chart(
+
+            canvasDias,
+
+            {
+
+                type: 'bar',
+
+                data: {
+
+                    labels:
+                        fechas,
+
+                    datasets: [{
+
+                        label:
+                            'Ventas',
+
+                        data:
+                            totalesDias,
+
+                        // El último día (hoy) va destacado
+                        backgroundColor:
+                            totalesDias.map((_, i) =>
+                                i === totalesDias.length - 1
+                                    ? COLOR_PRINCIPAL
+                                    : '#f6c3d0'
+                            ),
+
+                        hoverBackgroundColor:
+                            COLOR_PRINCIPAL,
+
+                        borderRadius: 8,
+
+                        borderSkipped: false,
+
+                        maxBarThickness: 64
+
+                    }]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: contextoTooltip =>
+                                    ` ${formatearDinero(contextoTooltip.parsed.y)}`
+                            }
+                        }
+
+                    },
+
+                    scales: {
+
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            border: {
+                                display: false
+                            }
+                        },
+
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#f2edef'
+                            },
+                            border: {
+                                display: false
+                            },
+                            ticks: {
+                                maxTicksLimit: 5,
+                                callback: valor =>
+                                    formatearDineroCorto(valor)
+                            }
+                        }
+
                     }
 
                 }
 
             }
 
-        }
+        );
 
-    );
+    }
 
 
     // ============================
-    // SUCURSALES
+    // SUCURSALES (DONA)
     // ============================
 
-    new Chart(
+    const totalesSucursal =
+        datos.ventasSucursal.map(
+            item =>
+                Number(
+                    item.total
+                )
+        );
 
-        document.getElementById(
-            'graficoSucursales'
-        ),
 
-        {
+    const totalSucursales =
+        totalesSucursal.reduce(
+            (suma, valor) =>
+                suma + valor,
+            0
+        );
 
-            type: 'bar',
 
-            data: {
+    if (totalSucursales === 0) {
 
-                labels:
-                    datos.ventasSucursal.map(
-                        item =>
-                            item.sucursal
-                    ),
+        mostrarVacio(
+            'graficoSucursales',
+            'vacioSucursales'
+        );
 
-                datasets: [{
+    } else {
 
-                    label:
-                        'Ventas del mes',
+        new Chart(
 
-                    data:
+            document.getElementById(
+                'graficoSucursales'
+            ),
+
+            {
+
+                type: 'doughnut',
+
+                data: {
+
+                    labels:
                         datos.ventasSucursal.map(
                             item =>
-                                Number(
-                                    item.total
-                                )
-                        )
+                                item.sucursal
+                        ),
 
-                }]
+                    datasets: [{
 
-            },
+                        data:
+                            totalesSucursal,
 
-            options: {
+                        backgroundColor:
+                            PALETA,
 
-                responsive: true,
+                        borderColor:
+                            '#ffffff',
 
-                plugins: {
+                        borderWidth: 3,
 
-                    legend: {
-                        display: false
+                        hoverOffset: 6
+
+                    }]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    cutout: '68%',
+
+                    plugins: {
+
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 18
+                            }
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: contextoTooltip => {
+
+                                    const porcentaje =
+                                        Math.round(
+                                            contextoTooltip.parsed /
+                                            totalSucursales *
+                                            100
+                                        );
+
+                                    return ` ${formatearDinero(contextoTooltip.parsed)} (${porcentaje}%)`;
+
+                                }
+                            }
+                        }
+
                     }
 
                 }
 
             }
 
-        }
+        );
 
-    );
+    }
 
 
     // ============================
-    // PRODUCTOS
+    // PRODUCTOS MÁS VENDIDOS
     // ============================
 
-    new Chart(
+    if (
+        datos.productosMasVendidos.length === 0
+    ) {
 
-        document.getElementById(
-            'graficoProductos'
-        ),
+        mostrarVacio(
+            'graficoProductos',
+            'vacioProductos'
+        );
 
-        {
+    } else {
 
-            type: 'bar',
+        new Chart(
 
-            data: {
+            document.getElementById(
+                'graficoProductos'
+            ),
 
-                labels:
-                    datos
-                        .productosMasVendidos
-                        .map(
-                            item =>
-                                item.producto
-                        ),
+            {
 
-                datasets: [{
+                type: 'bar',
 
-                    label:
-                        'Unidades vendidas',
+                data: {
 
-                    data:
+                    labels:
                         datos
                             .productosMasVendidos
                             .map(
                                 item =>
-                                    Number(
-                                        item.cantidad
-                                    )
-                            )
+                                    item.producto
+                            ),
 
-                }]
+                    datasets: [{
 
-            },
+                        label:
+                            'Unidades vendidas',
 
-            options: {
+                        data:
+                            datos
+                                .productosMasVendidos
+                                .map(
+                                    item =>
+                                        Number(
+                                            item.cantidad
+                                        )
+                                ),
 
-                responsive: true,
+                        backgroundColor:
+                            'rgba(224, 86, 122, 0.85)',
 
-                plugins: {
+                        hoverBackgroundColor:
+                            COLOR_PRINCIPAL,
 
-                    legend: {
-                        display: false
+                        borderRadius: 8,
+
+                        borderSkipped: false,
+
+                        barThickness: 26
+
+                    }]
+
+                },
+
+                options: {
+
+                    indexAxis: 'y',
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: contextoTooltip =>
+                                    ` ${contextoTooltip.parsed.x} unidades`
+                            }
+                        }
+
+                    },
+
+                    scales: {
+
+                        x: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#f2edef'
+                            },
+                            border: {
+                                display: false
+                            },
+                            ticks: {
+                                precision: 0
+                            }
+                        },
+
+                        y: {
+                            grid: {
+                                display: false
+                            },
+                            border: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#4f484c',
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+
                     }
 
                 }
 
             }
 
-        }
+        );
 
-    );
+    }
 
 }
 
@@ -350,13 +650,17 @@ function mostrarDashboardVendedora(datos) {
     document.getElementById(
         'cantidadVentasVendedora'
     ).textContent =
-        datos.cantidadVentasHoy;
+        formatearNumero(
+            datos.cantidadVentasHoy
+        );
 
 
-    document.getElementById(
-        'stockBajoVendedora'
-    ).textContent =
-        datos.stockBajo;
+    marcarStockBajo(
+        'tarjetaStockBajoVendedora',
+        'stockBajoVendedora',
+        'detalleStockBajoVendedora',
+        datos.stockBajo
+    );
 
 
     const tabla =
@@ -374,8 +678,8 @@ function mostrarDashboardVendedora(datos) {
 
         tabla.innerHTML = `
             <tr>
-                <td colspan="4">
-                    Aún no hay ventas registradas
+                <td colspan="4" class="db-tabla-vacia">
+                    Aún no has registrado ventas.
                 </td>
             </tr>
         `;
@@ -397,23 +701,37 @@ function mostrarDashboardVendedora(datos) {
             fila.innerHTML = `
 
                 <td>
-                    ${new Date(
-                        venta.fecha
-                    ).toLocaleString(
-                        'es-CL'
+                    ${escaparHtml(
+                        new Date(
+                            venta.fecha
+                        ).toLocaleString(
+                            'es-CL',
+                            {
+                                day: '2-digit',
+                                month: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            }
+                        )
                     )}
                 </td>
 
                 <td>
-                    ${venta.cliente ||
-                      'Sin cliente'}
+                    ${escaparHtml(
+                        venta.cliente ||
+                        'Sin cliente'
+                    )}
                 </td>
 
                 <td>
-                    ${venta.sucursal}
+                    <span class="db-chip">
+                        ${escaparHtml(
+                            venta.sucursal
+                        )}
+                    </span>
                 </td>
 
-                <td>
+                <td class="db-derecha">
                     ${formatearDinero(
                         venta.total
                     )}
@@ -433,13 +751,173 @@ function mostrarDashboardVendedora(datos) {
 
 
 // =====================================
-// DINERO
+// AUXILIARES DE INTERFAZ
+// =====================================
+
+function marcarStockBajo(
+    idTarjeta,
+    idValor,
+    idDetalle,
+    cantidad
+) {
+
+    const tarjeta =
+        document.getElementById(idTarjeta);
+
+    const detalle =
+        document.getElementById(idDetalle);
+
+    const total =
+        Number(cantidad) || 0;
+
+
+    document.getElementById(
+        idValor
+    ).textContent =
+        formatearNumero(total);
+
+
+    tarjeta.classList.remove(
+        'alerta',
+        'ok'
+    );
+
+
+    if (total > 0) {
+
+        tarjeta.classList.add('alerta');
+
+        detalle.textContent =
+            total === 1
+                ? '1 variante por reponer →'
+                : `${total} variantes por reponer →`;
+
+    } else {
+
+        tarjeta.classList.add('ok');
+
+        detalle.textContent =
+            'Todo el inventario en orden';
+
+    }
+
+}
+
+
+function mostrarVacio(idCanvas, idVacio) {
+
+    document.getElementById(
+        idCanvas
+    ).hidden = true;
+
+    document.getElementById(
+        idVacio
+    ).hidden = false;
+
+}
+
+
+function mostrarFechaYSaludo() {
+
+    const hoy =
+        new Date().toLocaleDateString(
+            'es-CL',
+            {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            }
+        );
+
+    document.getElementById(
+        'fechaDashboard'
+    ).textContent = hoy;
+
+    document.getElementById(
+        'saludoDashboard'
+    ).textContent =
+        `${obtenerSaludo()} 👋`;
+
+}
+
+
+function obtenerSaludo() {
+
+    const hora =
+        new Date().getHours();
+
+    if (hora < 12) {
+        return 'Buenos días';
+    }
+
+    if (hora < 20) {
+        return 'Buenas tardes';
+    }
+
+    return 'Buenas noches';
+
+}
+
+
+function primerNombre(nombre) {
+
+    return String(
+        nombre || ''
+    ).trim().split(/\s+/)[0] ||
+        'equipo';
+
+}
+
+
+function nombreMesActual() {
+
+    return new Date().toLocaleDateString(
+        'es-CL',
+        {
+            month: 'long'
+        }
+    );
+
+}
+
+
+function formatearDiaCorto(fecha) {
+
+    const fechaTexto =
+        String(fecha).slice(0, 10);
+
+    const [
+        anio,
+        mes,
+        dia
+    ] =
+        fechaTexto.split('-').map(Number);
+
+    const fechaLocal =
+        new Date(anio, mes - 1, dia);
+
+    const diaSemana =
+        fechaLocal.toLocaleDateString(
+            'es-CL',
+            {
+                weekday: 'short'
+            }
+        ).replace('.', '');
+
+    return `${diaSemana} ${String(dia).padStart(2, '0')}`;
+
+}
+
+
+// =====================================
+// FORMATOS
 // =====================================
 
 function formatearDinero(valor) {
 
     return Number(
-        valor
+        valor || 0
     ).toLocaleString(
         'es-CL',
         {
@@ -453,6 +931,45 @@ function formatearDinero(valor) {
                 0
         }
     );
+
+}
+
+
+function formatearDineroCorto(valor) {
+
+    const numero =
+        Number(valor) || 0;
+
+    if (numero >= 1000000) {
+        return `$${(numero / 1000000).toLocaleString('es-CL', { maximumFractionDigits: 1 })}M`;
+    }
+
+    if (numero >= 1000) {
+        return `$${Math.round(numero / 1000)}k`;
+    }
+
+    return `$${numero}`;
+
+}
+
+
+function formatearNumero(valor) {
+
+    return Number(
+        valor || 0
+    ).toLocaleString('es-CL');
+
+}
+
+
+function escaparHtml(valor) {
+
+    return String(valor ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
 
 }
 

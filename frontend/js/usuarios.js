@@ -190,9 +190,9 @@ async function comprobarAdministrador() {
 function aplicarFiltros() {
 
     const texto =
-        buscarUsuario.value
-            .trim()
-            .toLowerCase();
+        textoBusqueda(
+            buscarUsuario.value
+        );
 
     const rol =
         filtroRolUsuario.value;
@@ -206,12 +206,11 @@ function aplicarFiltros() {
 
                 const coincideTexto =
                     !texto ||
-                    (
+                    textoBusqueda(
                         usuario.nombre +
                         ' ' +
                         usuario.correo
                     )
-                        .toLowerCase()
                         .includes(
                             texto
                         );
