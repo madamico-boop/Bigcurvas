@@ -40,6 +40,13 @@ El sistema se encuentra funcional en entorno local y cuenta con autenticación, 
 - Una misma venta utiliza una única sucursal.
 - Selección de canal de venta: Local u Online.
 - Selección de estado de pago: Pagado o Pendiente.
+- Métodos de pago: Efectivo, Transferencia y Tarjeta.
+- Cambio de ventas pendientes a pagadas, respetando permisos por usuario.
+- Descuentos por prenda en porcentaje o monto.
+- Notas/observaciones opcionales por venta.
+- Anulación de ventas por administrador con devolución automática de stock.
+- Historial de movimientos de stock para ventas, anulaciones y ajustes manuales.
+- Fotografías de productos almacenadas en la base de datos.
 - Descuento automático de stock al confirmar una venta.
 - Cliente opcional en una venta.
 - Historial de ventas con filtros por fecha, sucursal, cliente, canal y estado de pago.
@@ -140,7 +147,8 @@ Bigcurvas/
 │
 ├── database/
 │   ├── schema.sql
-│   └── datos_iniciales.sql
+│   ├── datos_iniciales.sql
+│   └── migracion_subtotales_descuentos.sql
 │
 ├── frontend/
 │   ├── css/
@@ -359,6 +367,8 @@ El sistema utiliza las siguientes tablas principales:
 - inventario
 - ventas
 - detalle_venta
+- producto_imagenes
+- movimientos_stock
 
 Las ventas se almacenan junto con sus detalles y el stock se descuenta dentro de la misma operación para mantener la consistencia de los datos.
 
@@ -380,7 +390,6 @@ npm test
 
 El sistema ya cubre el flujo principal de inventario, productos, clientes, ventas, historial, usuarios y reportes. Entre las mejoras que todavía se pueden incorporar se encuentran:
 
-- Gestión de métodos de pago si se requiere mayor detalle contable.
 - Pruebas automatizadas de integración con una base de datos de prueba.
 - Endurecimiento adicional para un despliegue público, por ejemplo protección CSRF y almacenamiento persistente de sesiones.
 - Preparación para despliegue en un entorno de producción.
