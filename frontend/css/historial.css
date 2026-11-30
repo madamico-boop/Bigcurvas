@@ -544,6 +544,24 @@
     box-shadow: 0 4px 10px rgba(224, 86, 122, 0.2);
 }
 
+/* La columna de acciones se mantiene compacta y evita que los
+   botones se corten cuando una venta pendiente muestra dos acciones. */
+.his .his-tabla th:last-child,
+.his .his-tabla td:last-child {
+    width: 132px;
+    min-width: 132px;
+    text-align: center;
+}
+
+.his .his-tabla td:last-child .boton-detalle,
+.his .his-tabla td:last-child .boton-marcar-pagada {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 4px 0;
+    white-space: nowrap;
+}
+
 .his .his-tabla .sin-resultados {
     padding: 46px 14px;
     text-align: center;
