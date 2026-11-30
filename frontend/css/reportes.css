@@ -186,10 +186,11 @@
 
 .rep-filtros-acciones {
     display: grid;
-    grid-template-columns: minmax(170px, 1fr) auto;
+    grid-template-columns: 180px auto;
     grid-column: span 2;
     gap: 8px;
     min-width: 0;
+    justify-self: start;
 }
 
 .rep-filtros-acciones > button {
@@ -210,7 +211,7 @@
 }
 
 .rep .rep-boton-generar {
-    width: 100%;
+    width: 180px;
     color: #ffffff;
     background: linear-gradient(135deg, #ee7c97 0%, #e0567a 50%, #c8466a 100%);
     border: none;
