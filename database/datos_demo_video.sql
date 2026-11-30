@@ -1,6 +1,10 @@
 -- =========================================
 -- DATOS DEMO PARA VIDEO - CURVASTOCK / BIGCURVAS
 -- =========================================
+
+-- Fuerza UTF-8 para evitar textos como "SatÃ­n" o "SepÃºlveda"
+-- al ejecutar este archivo con psql en Windows.
+SET client_encoding TO 'UTF8';
 --
 -- ADVERTENCIA:
 -- Este script reemplaza los datos de negocio actuales para dejar una
