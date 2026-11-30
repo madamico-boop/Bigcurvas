@@ -187,13 +187,18 @@
 .rep-filtros-acciones {
     display: flex;
     gap: 8px;
+    min-width: 0;
+}
+
+.rep-filtros-acciones > button {
+    min-width: 0;
 }
 
 .rep .rep-boton-generar,
 .rep .rep-boton-limpiar {
     height: 44px;
     margin: 0;
-    padding: 0 16px;
+    padding: 0 10px;
 
     font-size: 14px;
     font-weight: 600;
@@ -203,7 +208,7 @@
 }
 
 .rep .rep-boton-generar {
-    flex: 1;
+    flex: 1 1 auto;
     color: #ffffff;
     background: linear-gradient(135deg, #ee7c97 0%, #e0567a 50%, #c8466a 100%);
     border: none;
@@ -211,6 +216,7 @@
 }
 
 .rep .rep-boton-limpiar {
+    flex: 0 0 auto;
     color: var(--color-texto-secundario, #746c72);
     background: #ffffff;
     border: 1.5px solid var(--color-borde, #e8e2e5);
