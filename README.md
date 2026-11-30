@@ -148,6 +148,7 @@ Bigcurvas/
 ├── database/
 │   ├── schema.sql
 │   ├── datos_iniciales.sql
+│   ├── datos_demo_video.sql
 │   └── migracion_subtotales_descuentos.sql
 │
 ├── frontend/
@@ -372,7 +373,120 @@ El sistema utiliza las siguientes tablas principales:
 
 Las ventas se almacenan junto con sus detalles y el stock se descuenta dentro de la misma operación para mantener la consistencia de los datos.
 
+## Base de datos demo para presentación o video
+
+El repositorio incluye el archivo:
+
+```text
+database/datos_demo_video.sql
+```
+
+Este script permite preparar rápidamente un escenario completo de demostración para mostrar el funcionamiento de CurvaStock.
+
+### Qué conserva
+
+El script **no elimina los usuarios existentes**. Se mantienen:
+
+- cuentas de usuario;
+- contraseñas;
+- roles;
+- estado activo/inactivo de los usuarios.
+
+Por esta razón, antes de ejecutar el script debe existir al menos un usuario activo en la base de datos.
+
+### Qué reemplaza
+
+El script reinicia y vuelve a cargar los principales datos de negocio:
+
+- sucursales;
+- categorías;
+- productos;
+- variantes;
+- inventario;
+- clientes;
+- ventas;
+- detalle de ventas;
+- movimientos de stock;
+- imágenes de productos asociadas a los datos anteriores.
+
+### Datos incluidos
+
+El escenario demo contiene datos ficticios preparados para que los módulos del sistema tengan información visible durante una presentación:
+
+- Rancagua y Bodega;
+- 13 productos;
+- 41 variantes;
+- 12 clientes activos;
+- 16 ventas;
+- ventas Local y Online;
+- estados Pagado y Pendiente;
+- métodos de pago Efectivo, Transferencia y Tarjeta;
+- descuentos por porcentaje y monto;
+- ventas con varios productos;
+- observaciones;
+- una venta anulada con reposición de stock;
+- movimientos de stock;
+- casos de stock bajo y sin stock.
+
+Las fechas de las ventas se calculan de forma relativa a la fecha actual. De esta forma, los filtros **Hoy**, **Últimos 7 días**, **Este mes** y **Todo** mantienen información útil para la demostración.
+
+### Cómo cargar los datos demo
+
+Primero asegúrate de estar ubicado en la carpeta raíz del proyecto, donde se encuentran `backend`, `frontend`, `database` y `package.json`.
+
+Comprueba que el archivo exista:
+
+```powershell
+dir database
+```
+
+Luego actualiza la estructura de la base de datos:
+
+```powershell
+psql -U postgres -d bigcurvas_db -f database/schema.sql
+```
+
+Después carga el escenario demo:
+
+```powershell
+psql -U postgres -d bigcurvas_db -f database/datos_demo_video.sql
+```
+
+El script puede ejecutarse nuevamente si se desea restaurar el escenario de demostración desde cero.
+
+> **Importante:** `datos_demo_video.sql` reemplaza productos, clientes, inventario, ventas y otros datos de negocio existentes. No debe ejecutarse sobre una base cuyos datos se necesiten conservar sin realizar antes un respaldo.
+
+### Resultado esperado
+
+Al finalizar, el script muestra un resumen similar a:
+
+```text
+productos | variantes | clientes_activos | ventas | ventas_anuladas | pendientes
+    13    |    41     |        12        |   16   |        1        |     2
+```
+
+### Problemas comunes
+
+Si aparece un error indicando que no existe `database/datos_demo_video.sql`, comprueba:
+
+```powershell
+dir database
+```
+
+Si el archivo no aparece, probablemente se está utilizando una copia antigua del proyecto o la terminal no está ubicada en la carpeta raíz.
+
+Para obtener la versión correcta desde GitHub, utiliza la rama `main` y descarga el proyecto mediante **Code → Download ZIP**, o actualiza una copia clonada con:
+
+```powershell
+git switch main
+git pull
+```
+
+Si `psql` no se reconoce como comando, PostgreSQL puede estar instalado sin que su carpeta `bin` esté agregada al PATH de Windows. En ese caso se puede ejecutar el comando desde SQL Shell (psql) o utilizar la ruta completa al ejecutable.
+
 ---
+
+# Pruebas
 
 # Pruebas
 
