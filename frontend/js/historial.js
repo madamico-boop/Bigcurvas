@@ -588,7 +588,8 @@ function mostrarVentas(ventas) {
                             venta.total
                         ) +
                     '</strong>' +
-                                '<td>' +
+                '</td>' +
+                '<td>' +
                     (
                         estado === 'Pendiente'
                             ? '<button type="button" class="boton-marcar-pagada">' +
