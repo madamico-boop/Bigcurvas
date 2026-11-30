@@ -7,6 +7,14 @@
     <title>Registrar venta | Bigcurvas</title>
 
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/ventas.css">
+    <!-- No dibujar la página hasta que js/marco.js arme el diseño (ver #bc-listo) -->
+    <link rel="expect" href="#bc-listo" blocking="render">
+    <link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/tema.css">
 </head>
 
 <body class="dashboard-body">
@@ -25,284 +33,306 @@
         </nav>
     </aside>
 
-    <main class="dashboard">
+    <main class="dashboard vta">
 
-        <h1>Registrar venta</h1>
-        <p>Agregue uno o más productos y confirme la venta.</p>
+        <!-- ========================= -->
+        <!-- ENCABEZADO -->
+        <!-- ========================= -->
 
-        <section class="venta-layout">
-
-            <div class="venta-panel">
-
-                <h2>Datos de la venta</h2>
-
-                <label for="buscarClienteVenta">
-                    Buscar cliente
-                </label>
-
-                <div class="buscador-venta">
-                    <input
-                        type="search"
-                        id="buscarClienteVenta"
-                        placeholder="Nombre o RUT"
-                        autocomplete="off"
-                    >
-
-                    <div
-                        id="resultadosClienteVenta"
-                        class="resultados-buscador-venta"
-                        hidden
-                    ></div>
-                </div>
-
-                <label for="cliente">
-                    Cliente (opcional)
-                </label>
-
-                <select id="cliente">
-                    <option value="">
-                        Venta sin cliente
-                    </option>
-                </select>
-
-                <label for="canalVenta">
-                    Canal de venta
-                </label>
-
-                <select id="canalVenta">
-                    <option value="Local">Local</option>
-                    <option value="Online">Online</option>
-                </select>
-
-                <label for="estadoPagoVenta">
-                    Estado de pago
-                </label>
-
-                <select id="estadoPagoVenta">
-                    <option value="Pagado">Pagado</option>
-                    <option value="Pendiente">Pendiente</option>
-                </select>
-
-                <div class="venta-resumen-sucursal">
-                    <span>Sucursal de la venta</span>
-                    <strong id="sucursalVentaResumen">
-                        Se define al agregar el primer producto
-                    </strong>
-                </div>
-
+        <header class="vta-encabezado">
+            <div>
+                <h1>Registrar venta</h1>
+                <p class="vta-subtitulo">Agrega las prendas, completa cliente y pago, y confirma la venta.</p>
             </div>
+        </header>
 
 
-            <form
-                id="ventaForm"
-                class="venta-panel"
-            >
+        <div class="vta-layout">
 
-                <h2>Agregar producto</h2>
+            <!-- ========================= -->
+            <!-- COLUMNA IZQUIERDA -->
+            <!-- ========================= -->
 
-                <label for="buscarProductoVenta">
-                    Buscar producto
-                </label>
+            <div class="vta-columna">
 
-                <div class="buscador-venta">
-                    <input
-                        type="search"
-                        id="buscarProductoVenta"
-                        placeholder="Escriba el nombre"
-                        autocomplete="off"
-                    >
-
-                    <div
-                        id="resultadosProductoVenta"
-                        class="resultados-buscador-venta"
-                        hidden
-                    ></div>
+                <!-- Sucursal: define qué productos y stock se muestran -->
+                <div class="vta-sucursal">
+                    <span class="vta-etiqueta" id="etiquetaSucursal">Vendiendo desde</span>
+                    <div id="sucursalesVenta" class="vta-segmentado" role="radiogroup" aria-labelledby="etiquetaSucursal">
+                        <span class="vta-cargando">Cargando sucursales…</span>
+                    </div>
                 </div>
 
-                <label for="producto">
-                    Producto
-                </label>
+                <!-- AGREGAR PRODUCTOS -->
+                <section class="vta-panel" aria-labelledby="tituloAgregar">
 
-                <select id="producto" required>
-                    <option value="">
-                        Seleccione un producto
-                    </option>
-                </select>
+                    <h2 id="tituloAgregar" class="vta-panel-titulo">Agregar prendas</h2>
 
-
-                <div class="venta-campos-grid">
-
-                    <div>
-                        <label for="color">
-                            Color
-                        </label>
-
-                        <select
-                            id="color"
-                            required
-                            disabled
-                        >
-                            <option value="">
-                                Seleccione un color
-                            </option>
-                        </select>
+                    <div class="vta-campo">
+                        <label class="vta-etiqueta" for="buscarProductoVenta">Producto</label>
+                        <div class="vta-buscador">
+                            <svg class="vta-icono-input" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                            <input
+                                type="search"
+                                id="buscarProductoVenta"
+                                placeholder="Escribe o haz clic para ver todos los productos"
+                                autocomplete="off"
+                                role="combobox"
+                                aria-expanded="false"
+                                aria-controls="resultadosProductoVenta"
+                            >
+                            <div id="resultadosProductoVenta" class="vta-resultados vta-resultados-largo" role="listbox" hidden></div>
+                        </div>
                     </div>
 
+                    <!-- Producto elegido: variantes como botones -->
+                    <form id="ventaForm" class="vta-producto" hidden>
 
-                    <div>
-                        <label for="talla">
-                            Talla
-                        </label>
+                        <div class="vta-producto-cabecera">
+                            <div class="bc-con-foto">
+                                <span id="productoElegidoFoto"></span>
+                                <div class="vta-producto-titulo">
+                                    <strong id="productoElegidoNombre"></strong>
+                                    <span id="productoElegidoPrecio"></span>
+                                </div>
+                            </div>
+                            <button type="button" id="cerrarProducto" class="vta-boton-quitar" aria-label="Cambiar producto">×</button>
+                        </div>
 
-                        <select
-                            id="talla"
-                            required
-                            disabled
-                        >
-                            <option value="">
-                                Seleccione una talla
-                            </option>
-                        </select>
+                        <span class="vta-etiqueta">Color y talla <span class="vta-opcional">· el número es el stock disponible</span></span>
+                        <div id="variantesProducto" class="vta-variantes"></div>
+
+                        <div class="vta-fila-agregar">
+
+                            <div class="vta-cantidad" role="group" aria-label="Cantidad">
+                                <button type="button" id="disminuirCantidad" aria-label="Disminuir cantidad">−</button>
+                                <input type="number" id="cantidad" min="1" value="1" aria-label="Cantidad">
+                                <button type="button" id="aumentarCantidad" aria-label="Aumentar cantidad">+</button>
+                            </div>
+
+                            <div id="calculoLinea" class="vta-calculo">Elige color y talla</div>
+
+                            <button type="submit" id="botonAgregar" class="vta-boton-agregar" disabled>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                                Agregar
+                            </button>
+
+                        </div>
+
+                    </form>
+
+
+                </section>
+
+
+                <!-- CLIENTE Y PAGO -->
+                <section class="vta-panel" aria-labelledby="tituloDatosVenta">
+
+                    <h2 id="tituloDatosVenta" class="vta-panel-titulo">Cliente y pago</h2>
+
+                    <div class="vta-campo">
+                        <div class="vta-etiqueta-fila">
+                            <label class="vta-etiqueta" for="buscarClienteVenta">
+                                Cliente <span class="vta-opcional">(opcional)</span>
+                            </label>
+                            <button type="button" id="abrirNuevoCliente" class="vta-enlace">+ Nuevo cliente</button>
+                        </div>
+
+                        <!-- Cliente elegido -->
+                        <div id="clienteElegido" class="vta-cliente-elegido" hidden>
+                            <span class="vta-avatar" id="clienteElegidoIniciales"></span>
+                            <div>
+                                <strong id="clienteElegidoNombre"></strong>
+                                <span id="clienteElegidoRut"></span>
+                            </div>
+                            <button type="button" id="quitarCliente" class="vta-boton-quitar" aria-label="Quitar cliente">×</button>
+                        </div>
+
+                        <!-- Buscador de cliente -->
+                        <div id="buscadorCliente" class="vta-buscador">
+                            <svg class="vta-icono-input" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                            <input
+                                type="search"
+                                id="buscarClienteVenta"
+                                placeholder="Buscar por nombre o RUT · vacío = venta sin cliente"
+                                autocomplete="off"
+                                role="combobox"
+                                aria-expanded="false"
+                                aria-controls="resultadosClienteVenta"
+                            >
+                            <div id="resultadosClienteVenta" class="vta-resultados" role="listbox" hidden></div>
+                        </div>
                     </div>
 
-                </div>
+                    <div class="vta-dos-columnas">
+                        <div class="vta-campo">
+                            <span class="vta-etiqueta" id="etiquetaCanal">Canal de venta</span>
+                            <div class="vta-segmentado" role="radiogroup" aria-labelledby="etiquetaCanal" data-grupo="canal">
+                                <button type="button" role="radio" data-valor="Local">Local</button>
+                                <button type="button" role="radio" data-valor="Online">Online</button>
+                            </div>
+                        </div>
 
+                        <div class="vta-campo">
+                            <span class="vta-etiqueta" id="etiquetaPago">Estado de pago</span>
+                            <div class="vta-segmentado" role="radiogroup" aria-labelledby="etiquetaPago" data-grupo="estado">
+                                <button type="button" role="radio" data-valor="Pagado">Pagado</button>
+                                <button type="button" role="radio" data-valor="Pendiente" class="vta-seg-pendiente">Pendiente</button>
+                            </div>
+                        </div>
+                    </div>
 
-                <label for="sucursal">
-                    Sucursal
-                </label>
+                    <div class="vta-campo vta-campo-metodo" id="campoMetodoPago">
+                        <span class="vta-etiqueta" id="etiquetaMetodo">Método de pago</span>
+                        <div class="vta-segmentado" role="radiogroup" aria-labelledby="etiquetaMetodo" data-grupo="metodo">
+                            <button type="button" role="radio" data-valor="Efectivo">Efectivo</button>
+                            <button type="button" role="radio" data-valor="Transferencia">Transferencia</button>
+                            <button type="button" role="radio" data-valor="Tarjeta">Tarjeta</button>
+                        </div>
+                    </div>
 
-                <select
-                    id="sucursal"
-                    required
-                    disabled
-                >
-                    <option value="">
-                        Seleccione una sucursal
-                    </option>
-                </select>
-
-
-                <div
-                    id="stockDisponible"
-                    class="stock-disponible-venta"
-                >
-                    Stock disponible: -
-                </div>
-
-
-                <label for="cantidad">
-                    Cantidad
-                </label>
-
-                <div class="cantidad-selector">
-                    <button
-                        type="button"
-                        id="disminuirCantidadSeleccion"
-                        aria-label="Disminuir cantidad"
-                    >
-                        −
-                    </button>
-
-                    <input
-                        type="number"
-                        id="cantidad"
-                        min="1"
-                        value="1"
-                        required
-                    >
-
-                    <button
-                        type="button"
-                        id="aumentarCantidadSeleccion"
-                        aria-label="Aumentar cantidad"
-                    >
-                        +
-                    </button>
-                </div>
-
-
-                <button
-                    type="submit"
-                    class="boton-agregar-venta"
-                >
-                    Agregar a la venta
-                </button>
-
-            </form>
-
-        </section>
-
-
-        <section class="carrito-venta">
-
-            <div class="carrito-venta-header">
-
-                <div>
-                    <h2>Productos de la venta</h2>
-                    <p id="resumenCarrito">
-                        No hay productos agregados
+                    <p id="avisoPendiente" class="vta-aviso-pendiente" hidden>
+                        El método de pago se registra cuando la venta se marque como pagada en el historial.
                     </p>
+
+                </section>
+
+            </div>
+
+
+            <!-- ========================= -->
+            <!-- RESUMEN (columna derecha) -->
+            <!-- ========================= -->
+
+            <aside class="vta-resumen" aria-labelledby="tituloResumen">
+
+                <div class="vta-resumen-cabecera">
+                    <h2 id="tituloResumen">Resumen de la venta</h2>
+                    <p id="resumenDatos" class="vta-resumen-datos"></p>
                 </div>
 
-                <h3 id="totalVenta">
-                    Total: $0
-                </h3>
+                <ul id="listaCarrito" class="vta-lista"></ul>
 
-            </div>
+                <div class="vta-resumen-pie">
 
+                    <!-- Subtotal y descuentos por prenda -->
+                    <div class="vta-montos">
+                        <div class="vta-monto-fila">
+                            <span id="resumenUnidades">0 prendas</span>
+                            <span id="subtotalVenta">$0</span>
+                        </div>
 
-            <div class="tabla-responsive">
+                        <div class="vta-monto-fila" id="filaDescuentos" hidden>
+                            <span>Descuentos por prenda</span>
+                            <span id="descuentosVenta" class="vta-descuento-monto activo">−$0</span>
+                        </div>
+                    </div>
 
-                <table class="inventory-table tabla-carrito">
+                    <div class="vta-total">
+                        <span>Total</span>
+                        <strong id="totalVenta">$0</strong>
+                    </div>
 
-                    <thead>
-                        <tr>
-                            <th>Producto</th>
-                            <th>Color</th>
-                            <th>Talla</th>
-                            <th>Sucursal</th>
-                            <th>Cantidad</th>
-                            <th>Subtotal</th>
-                            <th>Acción</th>
-                        </tr>
-                    </thead>
+                    <!-- Nota -->
+                    <button type="button" id="abrirNota" class="vta-enlace vta-enlace-nota">+ Agregar nota</button>
+                    <div id="campoNota" class="vta-nota" hidden>
+                        <label for="notaVenta" class="vta-etiqueta">Nota <span class="vta-opcional">(opcional)</span></label>
+                        <textarea id="notaVenta" rows="2" maxlength="300" placeholder="Ej: retira el sábado, cambio de talla acordado…"></textarea>
+                    </div>
 
-                    <tbody id="tablaCarrito">
-                    </tbody>
+                    <p id="mensajeVenta" class="vta-mensaje" role="status" aria-live="polite"></p>
 
-                </table>
+                    <button type="button" id="confirmarVenta" class="vta-boton-confirmar" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                        Confirmar venta
+                    </button>
 
-            </div>
+                    <button type="button" id="vaciarCarrito" class="vta-boton-vaciar" disabled>
+                        Vaciar venta
+                    </button>
 
+                </div>
 
-            <div class="acciones-confirmar-venta">
+            </aside>
 
-                <button
-                    type="button"
-                    id="vaciarCarrito"
-                    class="boton-secundario"
-                    disabled
-                >
-                    Vaciar carrito
-                </button>
-
-                <button
-                    type="button"
-                    id="confirmarVenta"
-                    disabled
-                >
-                    Confirmar venta
-                </button>
-
-            </div>
-
-            <p id="mensajeVenta"></p>
-
-        </section>
+        </div>
 
     </main>
 
+
+    <!-- ========================= -->
+    <!-- NUEVO CLIENTE -->
+    <!-- ========================= -->
+
+    <div id="modalNuevoCliente" class="vta vta-modal-fondo" hidden>
+        <form id="formNuevoCliente" class="vta-modal" role="dialog" aria-modal="true" aria-labelledby="tituloNuevoCliente" novalidate>
+
+            <div class="vta-modal-cabecera">
+                <h2 id="tituloNuevoCliente">Nuevo cliente</h2>
+                <button type="button" class="vta-boton-quitar" data-cerrar-modal aria-label="Cerrar">×</button>
+            </div>
+
+            <label class="vta-etiqueta" for="nuevoClienteNombre">Nombre</label>
+            <input type="text" id="nuevoClienteNombre" maxlength="100" autocomplete="off" required>
+
+            <div class="vta-dos-columnas">
+                <div>
+                    <label class="vta-etiqueta" for="nuevoClienteRut">RUT <span class="vta-opcional">(opcional)</span></label>
+                    <input type="text" id="nuevoClienteRut" placeholder="12.345.678-5" autocomplete="off">
+                </div>
+                <div>
+                    <label class="vta-etiqueta" for="nuevoClienteTelefono">Teléfono <span class="vta-opcional">(opcional)</span></label>
+                    <input type="tel" id="nuevoClienteTelefono" placeholder="+56 9 1234 5678" autocomplete="off">
+                </div>
+            </div>
+
+            <div class="vta-dos-columnas">
+                <div>
+                    <label class="vta-etiqueta" for="nuevoClienteCorreo">Correo <span class="vta-opcional">(opcional)</span></label>
+                    <input type="email" id="nuevoClienteCorreo" autocomplete="off">
+                </div>
+                <div>
+                    <label class="vta-etiqueta" for="nuevoClienteComuna">Comuna <span class="vta-opcional">(opcional)</span></label>
+                    <input type="text" id="nuevoClienteComuna" autocomplete="off">
+                </div>
+            </div>
+
+            <p id="errorNuevoCliente" class="vta-error-campo" hidden></p>
+
+            <div class="vta-modal-botones">
+                <button type="button" class="vta-boton-secundario" data-cerrar-modal>Cancelar</button>
+                <button type="submit" id="guardarNuevoCliente" class="vta-boton-agregar">Guardar y elegir</button>
+            </div>
+
+        </form>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- COMPROBANTE DE VENTA -->
+    <!-- ========================= -->
+
+    <div id="modalComprobante" class="vta vta-modal-fondo" hidden>
+        <div class="vta-modal vta-modal-comprobante" role="dialog" aria-modal="true" aria-labelledby="tituloComprobante">
+
+            <div id="comprobante" class="vta-comprobante">
+                <!-- Lo llena js/ventas.js -->
+            </div>
+
+            <div class="vta-modal-botones vta-no-imprimir">
+                <button type="button" id="imprimirComprobante" class="vta-boton-secundario">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    Imprimir
+                </button>
+                <button type="button" id="nuevaVenta" class="vta-boton-agregar">Nueva venta</button>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="js/marca.js"></script>
+    <script src="js/marco.js"></script>
+    <div id="bc-listo" hidden></div>
     <script src="js/ventas.js"></script>
     <script src="js/sesion.js"></script>
 

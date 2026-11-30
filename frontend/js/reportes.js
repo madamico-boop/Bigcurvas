@@ -600,6 +600,30 @@ function mostrarResumen(
                 resumen.total
             );
 
+
+            // Cuánto se cobró y cuánto falta por cobrar
+    const detalleCobro =
+        document.getElementById(
+            'detalleCobroReporte'
+        );
+
+    detalleCobro.textContent =
+        resumen.totalPorCobrar > 0
+            ? formatearDinero(resumen.totalPorCobrar) +
+            ' por cobrar'
+            : 'Todo cobrado';
+
+    detalleCobro.title =
+        'Cobrado: ' +
+        formatearDinero(resumen.totalCobrado) +
+        ' · Por cobrar: ' +
+        formatearDinero(resumen.totalPorCobrar);
+
+    detalleCobro.classList.toggle(
+        'rep-por-cobrar',
+        resumen.totalPorCobrar > 0
+    );
+
     document
         .getElementById(
             'reporteVentas'
@@ -637,132 +661,304 @@ function mostrarResumen(
 // GRÁFICOS
 // ==============================
 
+let graficoSucursalesReporte = null;
+
+const COLOR_MARCA_REPORTE = '#e0567a';
+
+const PALETA_REPORTE = [
+    '#e0567a',
+    '#f4a9bc',
+    '#c8466a',
+    '#f9cdd8',
+    '#b07a8c'
+];
+
+
+function formatearDineroCortoReporte(valor) {
+
+    const numero =
+        Number(valor) || 0;
+
+    if (numero >= 1000000) {
+        return '$' + (numero / 1000000).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + 'M';
+    }
+
+    if (numero >= 1000) {
+        return '$' + Math.round(numero / 1000) + 'k';
+    }
+
+    return '$' + numero;
+
+}
+
+
+function mostrarVacioGrafico(
+    idCanvas,
+    hayDatos
+) {
+
+    const canvas =
+        document.getElementById(idCanvas);
+
+    const vacio =
+        document.getElementById(idCanvas + 'Vacio');
+
+    canvas.hidden =
+        !hayDatos;
+
+    if (vacio) {
+        vacio.hidden =
+            hayDatos;
+    }
+
+}
+
+
 function mostrarGraficos(
     datos
 ) {
 
-    if (
-        graficoDias
-    ) {
+    [
+        graficoDias,
+        graficoProductos,
+        graficoSucursalesReporte
+    ].forEach(grafico => {
+        if (grafico) {
+            grafico.destroy();
+        }
+    });
 
-        graficoDias.destroy();
+    graficoDias = null;
+    graficoProductos = null;
+    graficoSucursalesReporte = null;
 
+
+    if (window.Chart) {
+        Chart.defaults.font.family = 'Arial, Helvetica, sans-serif';
+        Chart.defaults.color = '#8a8086';
+        Chart.defaults.plugins.tooltip.backgroundColor = '#2b2329';
+        Chart.defaults.plugins.tooltip.padding = 10;
+        Chart.defaults.plugins.tooltip.cornerRadius = 8;
     }
 
-    if (
-        graficoProductos
-    ) {
 
-        graficoProductos.destroy();
+    // ----------------------------
+    // VENTAS POR DÍA (barras)
+    // ----------------------------
 
-    }
+    const ventasPorDia =
+        datos.ventasPorDia || [];
 
     const fechas =
-        datos.ventasPorDia.map(
-            item => {
+        ventasPorDia.map(item => {
+            const [anio, mes, dia] =
+                String(item.fecha).slice(0, 10).split('-');
+            return dia + '/' + mes;
+        });
 
-                const fechaTexto =
-                    String(
-                        item.fecha
-                    ).slice(0, 10);
+    const totalesDia =
+        ventasPorDia.map(item => Number(item.total));
 
-                const [
-                    anio,
-                    mes,
-                    dia
-                ] =
-                    fechaTexto.split(
-                        '-'
-                    );
+    const hayVentasDia =
+        totalesDia.some(total => total > 0);
 
-                return (
-                    dia +
-                    '/' +
-                    mes
-                );
+    mostrarVacioGrafico(
+        'graficoReporteDias',
+        hayVentasDia
+    );
 
-            }
-        );
+    if (hayVentasDia) {
 
-    graficoDias =
-        new Chart(
-            document.getElementById(
-                'graficoReporteDias'
-            ),
-            {
-                type: 'line',
-                data: {
-                    labels:
-                        fechas,
-                    datasets: [
-                        {
-                            label:
-                                'Ventas',
-                            data:
-                                datos.ventasPorDia.map(
-                                    item =>
-                                        Number(
-                                            item.total
-                                        )
-                                )
-                        }
-                    ]
-                },
-                options: {
-                    responsive:
-                        true,
-                    plugins: {
-                        legend: {
-                            display:
-                                false
-                        }
-                    }
-                }
-            }
-        );
-
-    graficoProductos =
-        new Chart(
-            document.getElementById(
-                'graficoReporteProductos'
-            ),
-            {
-                type: 'bar',
-                data: {
-                    labels:
-                        datos.productosMasVendidos.map(
-                            item =>
-                                item.producto
-                        ),
-                    datasets: [
-                        {
-                            label:
-                                'Unidades vendidas',
-                            data:
-                                datos.productosMasVendidos.map(
-                                    item =>
-                                        Number(
-                                            item.cantidad
-                                        )
-                                )
-                        }
-                    ]
-                },
-                options: {
-                    responsive:
-                        true,
-                    plugins: {
-                        legend: {
-                            display:
-                                false
+        graficoDias =
+            new Chart(
+                document.getElementById('graficoReporteDias'),
+                {
+                    type: 'bar',
+                    data: {
+                        labels: fechas,
+                        datasets: [{
+                            label: 'Ventas',
+                            data: totalesDia,
+                            backgroundColor: 'rgba(224, 86, 122, 0.85)',
+                            hoverBackgroundColor: COLOR_MARCA_REPORTE,
+                            borderRadius: 8,
+                            borderSkipped: false,
+                            maxBarThickness: 46
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: contexto => ' ' + formatearDinero(contexto.parsed.y)
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                border: { display: false }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: '#f2edef' },
+                                border: { display: false },
+                                ticks: {
+                                    maxTicksLimit: 5,
+                                    callback: valor => formatearDineroCortoReporte(valor)
+                                }
+                            }
                         }
                     }
                 }
-            }
-        );
+            );
+
+    }
+
+
+    // ----------------------------
+    // PRODUCTOS MÁS VENDIDOS (barras horizontales)
+    // ----------------------------
+
+    const productos =
+        datos.productosMasVendidos || [];
+
+    mostrarVacioGrafico(
+        'graficoReporteProductos',
+        productos.length > 0
+    );
+
+    if (productos.length > 0) {
+
+        graficoProductos =
+            new Chart(
+                document.getElementById('graficoReporteProductos'),
+                {
+                    type: 'bar',
+                    data: {
+                        labels: productos.map(item => item.producto),
+                        datasets: [{
+                            label: 'Unidades vendidas',
+                            data: productos.map(item => Number(item.cantidad)),
+                            backgroundColor: 'rgba(244, 169, 188, 0.9)',
+                            hoverBackgroundColor: '#e0567a',
+                            borderRadius: 8,
+                            borderSkipped: false,
+                            maxBarThickness: 28
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: contexto => ' ' + contexto.parsed.x + ' unidades'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: { color: '#f2edef' },
+                                border: { display: false },
+                                ticks: { precision: 0 }
+                            },
+                            y: {
+                                grid: { display: false },
+                                border: { display: false },
+                                ticks: {
+                                    color: '#4f484c',
+                                    font: { weight: 'bold' }
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+
+    }
+
+
+    // ----------------------------
+    // VENTAS POR SUCURSAL (dona)
+    // Se calcula con el detalle de ventas
+    // ----------------------------
+
+    const totalesSucursal = {};
+
+    (datos.detalle || []).forEach(detalle => {
+        const sucursal = detalle.sucursal || 'Sin sucursal';
+        totalesSucursal[sucursal] =
+            (totalesSucursal[sucursal] || 0) + Number(detalle.subtotal || 0);
+    });
+
+    const nombresSucursal =
+        Object.keys(totalesSucursal);
+
+    const montosSucursal =
+        nombresSucursal.map(nombre => totalesSucursal[nombre]);
+
+    const totalSucursales =
+        montosSucursal.reduce((suma, valor) => suma + valor, 0);
+
+    mostrarVacioGrafico(
+        'graficoReporteSucursales',
+        totalSucursales > 0
+    );
+
+    if (totalSucursales > 0) {
+
+        graficoSucursalesReporte =
+            new Chart(
+                document.getElementById('graficoReporteSucursales'),
+                {
+                    type: 'doughnut',
+                    data: {
+                        labels: nombresSucursal,
+                        datasets: [{
+                            data: montosSucursal,
+                            backgroundColor: PALETA_REPORTE,
+                            borderColor: '#ffffff',
+                            borderWidth: 3,
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '66%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    padding: 16
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: contexto => {
+                                        const porcentaje =
+                                            Math.round(contexto.parsed / totalSucursales * 100);
+                                        return ' ' + formatearDinero(contexto.parsed) + ' (' + porcentaje + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+
+    }
 
 }
-
 
 // ==============================
 // DETALLE DE VENTAS
@@ -1080,6 +1276,20 @@ exportarExcel.addEventListener(
                 Valor:
                     datosReporteActual.resumen.total
             },
+
+            {
+                Indicador:
+                    'Total cobrado',
+                Valor:
+                    datosReporteActual.resumen.totalCobrado
+            },
+            {
+                Indicador:
+                    'Total por cobrar',
+                Valor:
+                    datosReporteActual.resumen.totalPorCobrar
+            },
+
             {
                 Indicador:
                     'Cantidad de ventas',

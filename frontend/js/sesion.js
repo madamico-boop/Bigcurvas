@@ -57,6 +57,10 @@ async function comprobarSesionGeneral() {
 
 async function cerrarSesion() {
 
+    // Datos del usuario que js/marco.js guarda entre páginas
+    try { sessionStorage.removeItem('bcUsuario'); } catch (e) {}
+
+
     try {
 
         const respuesta =

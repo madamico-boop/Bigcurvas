@@ -1,368 +1,274 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Reportes | Bigcurvas</title>
 
-    <link
-        rel="stylesheet"
-        href="css/styles.css"
-    >
-
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/reportes.css">
+    <!-- No dibujar la página hasta que js/marco.js arme el diseño (ver #bc-listo) -->
+    <link rel="expect" href="#bc-listo" blocking="render">
+    <link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/tema.css">
 </head>
 
-
 <body class="dashboard-body">
-
 
     <aside class="sidebar">
 
         <h2>Bigcurvas</h2>
 
         <nav>
-
-            <a href="dashboard.html">
-                Dashboard
-            </a>
-
-            <a href="inventario.html">
-                Inventario
-            </a>
-
-            <a href="ventas.html">
-                Registrar venta
-            </a>
-
-            <a href="historial.html">
-                Historial de ventas
-            </a>
-
-            <a href="productos.html">
-                Productos
-            </a>
-
-            <a href="clientes.html">
-                Clientes
-            </a>
-
-            <a href="reportes.html">
-                Reportes
-            </a>
-
+            <a href="dashboard.html">Dashboard</a>
+            <a href="inventario.html">Inventario</a>
+            <a href="ventas.html">Registrar venta</a>
+            <a href="historial.html">Historial de ventas</a>
+            <a href="productos.html">Productos</a>
+            <a href="clientes.html">Clientes</a>
+            <a href="reportes.html">Reportes</a>
         </nav>
 
     </aside>
 
 
-    <main class="dashboard">
+    <main class="dashboard rep">
 
-        <h1>Reportes</h1>
+        <!-- ========================= -->
+        <!-- ENCABEZADO -->
+        <!-- ========================= -->
 
-        <p>
-            Consulta y análisis de ventas e inventario crítico.
-        </p>
+        <header class="rep-encabezado">
 
+            <div>
+                <h1>Reportes</h1>
+                <p class="rep-subtitulo">Análisis de ventas e inventario crítico.</p>
+            </div>
 
-        <section class="reporte-filtros-card">
+            <div class="acciones-reporte rep-exportar">
 
-            <div class="reporte-filtros-header">
+                <button type="button" id="exportarExcel" class="rep-boton-exportar rep-excel">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 13 6 6"/><path d="m15 13-6 6"/></svg>
+                    Exportar Excel
+                </button>
 
-                <div>
-                    <h2>Filtros</h2>
-                    <p>Define el periodo y los criterios del reporte.</p>
-                </div>
-
-                <div class="reporte-filtros-rapidos">
-
-                    <button
-                        type="button"
-                        class="boton-secundario filtro-rapido-reporte"
-                        data-periodo="hoy"
-                    >
-                        Hoy
-                    </button>
-
-                    <button
-                        type="button"
-                        class="boton-secundario filtro-rapido-reporte"
-                        data-periodo="7dias"
-                    >
-                        Últimos 7 días
-                    </button>
-
-                    <button
-                        type="button"
-                        class="boton-secundario filtro-rapido-reporte"
-                        data-periodo="mes"
-                    >
-                        Este mes
-                    </button>
-
-                    <button
-                        type="button"
-                        class="boton-secundario filtro-rapido-reporte"
-                        data-periodo="todo"
-                    >
-                        Todo
-                    </button>
-
-                </div>
+                <button type="button" id="exportarPdf" class="rep-boton-exportar rep-pdf">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/></svg>
+                    Exportar PDF
+                </button>
 
             </div>
 
+        </header>
 
-            <form
-                id="filtrosReporte"
-                class="reporte-filtros-grid"
-            >
 
-                <div>
-                    <label for="desde">
-                        Desde
-                    </label>
+        <!-- ========================= -->
+        <!-- FILTROS -->
+        <!-- ========================= -->
 
-                    <input
-                        type="date"
-                        id="desde"
-                    >
+        <section class="reporte-filtros-card rep-filtros">
+
+            <div class="rep-periodos" role="group" aria-label="Períodos rápidos">
+                <span>Período:</span>
+                <button type="button" class="filtro-rapido-reporte" data-periodo="hoy">Hoy</button>
+                <button type="button" class="filtro-rapido-reporte" data-periodo="7dias">Últimos 7 días</button>
+                <button type="button" class="filtro-rapido-reporte" data-periodo="mes">Este mes</button>
+                <button type="button" class="filtro-rapido-reporte" data-periodo="todo">Todo</button>
+            </div>
+
+            <form id="filtrosReporte" class="rep-filtros-grid">
+
+                <div class="rep-campo">
+                    <label for="desde">Desde</label>
+                    <input type="date" id="desde">
                 </div>
 
-
-                <div>
-                    <label for="hasta">
-                        Hasta
-                    </label>
-
-                    <input
-                        type="date"
-                        id="hasta"
-                    >
+                <div class="rep-campo">
+                    <label for="hasta">Hasta</label>
+                    <input type="date" id="hasta">
                 </div>
 
-
-                <div>
-                    <label for="sucursalReporte">
-                        Sucursal
-                    </label>
-
+                <div class="rep-campo">
+                    <label for="sucursalReporte">Sucursal</label>
                     <select id="sucursalReporte">
-
-                        <option value="">
-                            Todas las sucursales
-                        </option>
-
+                        <option value="">Todas las sucursales</option>
                     </select>
                 </div>
 
-
-                <div>
-                    <label for="categoriaReporte">
-                        Categoría
-                    </label>
-
+                <div class="rep-campo">
+                    <label for="categoriaReporte">Categoría</label>
                     <select id="categoriaReporte">
-
-                        <option value="">
-                            Todas las categorías
-                        </option>
-
+                        <option value="">Todas las categorías</option>
                     </select>
                 </div>
 
-
-                <div
-                    id="campoUsuarioReporte"
-                    hidden
-                >
-                    <label for="usuarioReporte">
-                        Registrado por
-                    </label>
-
+                <div class="rep-campo" id="campoUsuarioReporte" hidden>
+                    <label for="usuarioReporte">Registrado por</label>
                     <select id="usuarioReporte">
-
-                        <option value="">
-                            Todos los usuarios
-                        </option>
-
+                        <option value="">Todos los usuarios</option>
                     </select>
                 </div>
 
-
-                <div class="reporte-filtros-acciones">
-
-                    <button type="submit">
-                        Generar reporte
-                    </button>
-
-                    <button
-                        type="button"
-                        id="limpiarFiltros"
-                        class="boton-secundario"
-                    >
-                        Limpiar
-                    </button>
-
+                <div class="rep-filtros-acciones">
+                    <button type="submit" class="rep-boton-generar">Generar reporte</button>
+                    <button type="button" id="limpiarFiltros" class="rep-boton-limpiar">Limpiar</button>
                 </div>
 
             </form>
 
-
-            <p
-                id="mensajeReporte"
-                class="mensaje-formulario"
-            ></p>
+            <p id="mensajeReporte" class="mensaje-formulario rep-mensaje"></p>
 
         </section>
 
 
-        <div class="acciones-reporte">
+        <!-- ========================= -->
+        <!-- RESUMEN -->
+        <!-- ========================= -->
 
-            <button
-                type="button"
-                id="exportarExcel"
-            >
-                Exportar Excel
-            </button>
+        <p class="rep-periodo-actual">
+            Mostrando: <strong id="periodoReporteTexto">todo el período</strong>
+        </p>
 
-            <button
-                type="button"
-                id="exportarPdf"
-            >
-                Exportar PDF
-            </button>
+        <section class="rep-resumen">
 
-        </div>
-
-
-        <section class="reporte-resumen-grid">
-
-            <div class="dashboard-card">
-
-                <h3>
-                    Total vendido
-                </h3>
-
-                <p id="reporteTotal">
-                    $0
-                </p>
-
-            </div>
-
-
-            <div class="dashboard-card">
-
-                <h3>
-                    Ventas
-                </h3>
-
-                <p id="reporteVentas">
-                    0
-                </p>
-
-            </div>
-
-
-            <div class="dashboard-card">
-
-                <h3>
-                    Unidades vendidas
-                </h3>
-
-                <p id="reporteUnidades">
-                    0
-                </p>
-
-            </div>
-
-
-            <div class="dashboard-card">
-
-                <h3>
-                    Ticket promedio
-                </h3>
-
-                <p id="reporteTicket">
-                    $0
-                </p>
-
-            </div>
-
-
-            <div class="dashboard-card">
-
-                <h3>
-                    Stock crítico
-                </h3>
-
-                <p id="reporteStockCritico">
-                    0
-                </p>
-
-            </div>
-
-        </section>
-
-
-        <section class="graficos-dashboard">
-
-            <div class="grafico-card">
-
-                <h2>
-                    Ventas por día
-                </h2>
-
-                <canvas
-                    id="graficoReporteDias"
-                ></canvas>
-
-            </div>
-
-
-            <div class="grafico-card">
-
-                <h2>
-                    Productos más vendidos
-                </h2>
-
-                <canvas
-                    id="graficoReporteProductos"
-                ></canvas>
-
-            </div>
-
-        </section>
-
-
-        <section class="grafico-card">
-
-            <div class="reporte-seccion-header">
+            <article class="rep-kpi">
+                <span class="rep-kpi-icono rep-icono-rosa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </span>
                 <div>
-                    <h2>
-                        Detalle de ventas
-                    </h2>
-                    <p id="contadorDetalleReporte">
-                        0 registros
-                    </p>
+                    <span class="rep-kpi-titulo">Total vendido</span>
+                    <strong id="reporteTotal">$0</strong>
+                    <span class="rep-kpi-detalle" id="detalleCobroReporte">-</span>
+                </div>
+            </article>
+
+            <article class="rep-kpi">
+                <span class="rep-kpi-icono rep-icono-morado">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+                </span>
+                <div>
+                    <span class="rep-kpi-titulo">Ventas</span>
+                    <strong id="reporteVentas">0</strong>
+                </div>
+            </article>
+
+            <article class="rep-kpi">
+                <span class="rep-kpi-icono rep-icono-verde">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+                </span>
+                <div>
+                    <span class="rep-kpi-titulo">Unidades</span>
+                    <strong id="reporteUnidades">0</strong>
+                </div>
+            </article>
+
+            <article class="rep-kpi">
+                <span class="rep-kpi-icono rep-icono-azul">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+                </span>
+                <div>
+                    <span class="rep-kpi-titulo">Ticket promedio</span>
+                    <strong id="reporteTicket">$0</strong>
+                </div>
+            </article>
+
+            <button type="button" class="rep-kpi rep-kpi-stock" id="tarjetaStockCritico" title="Ir a la tabla de stock crítico">
+                <span class="rep-kpi-icono rep-icono-ambar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                </span>
+                <div>
+                    <span class="rep-kpi-titulo">Stock crítico</span>
+                    <strong id="reporteStockCritico">0</strong>
+                    <span class="rep-kpi-detalle" id="detalleStockCritico">Variantes bajo el mínimo</span>
+                </div>
+            </button>
+
+        </section>
+
+
+        <!-- ========================= -->
+        <!-- GRÁFICOS -->
+        <!-- ========================= -->
+
+        <section class="rep-graficos">
+
+            <article class="rep-panel rep-panel-ancho">
+                <div class="rep-panel-encabezado">
+                    <div>
+                        <h2>Ventas por día</h2>
+                        <p>Total vendido cada día del período</p>
+                    </div>
+                </div>
+                <div class="rep-grafico">
+                    <canvas id="graficoReporteDias"></canvas>
+                    <div class="rep-vacio" id="graficoReporteDiasVacio" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="5"/><rect x="14" y="8" width="3" height="9"/></svg>
+                        <strong>Sin ventas en este período</strong>
+                        <span>Prueba con otro rango de fechas.</span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="rep-panel">
+                <div class="rep-panel-encabezado">
+                    <div>
+                        <h2>Ventas por sucursal</h2>
+                        <p>Distribución del total vendido</p>
+                    </div>
+                </div>
+                <div class="rep-grafico">
+                    <canvas id="graficoReporteSucursales"></canvas>
+                    <div class="rep-vacio" id="graficoReporteSucursalesVacio" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>
+                        <strong>Sin datos</strong>
+                        <span>No hay ventas para mostrar.</span>
+                    </div>
+                </div>
+            </article>
+
+        </section>
+
+        <article class="rep-panel rep-panel-separado">
+            <div class="rep-panel-encabezado">
+                <div>
+                    <h2>Productos más vendidos</h2>
+                    <p>Ranking por unidades vendidas en el período</p>
+                </div>
+            </div>
+            <div class="rep-grafico rep-grafico-bajo">
+                <canvas id="graficoReporteProductos"></canvas>
+                <div class="rep-vacio" id="graficoReporteProductosVacio" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+                    <strong>Sin productos vendidos</strong>
+                    <span>El ranking aparece cuando hay ventas en el período.</span>
+                </div>
+            </div>
+        </article>
+
+
+        <!-- ========================= -->
+        <!-- DETALLE DE VENTAS -->
+        <!-- ========================= -->
+
+        <section class="rep-panel rep-panel-separado">
+
+            <div class="rep-panel-encabezado">
+                <div>
+                    <h2>Detalle de ventas</h2>
+                    <p id="contadorDetalleReporte">0 registros</p>
                 </div>
             </div>
 
+            <div class="tabla-responsive rep-tabla-scroll">
 
-            <div class="tabla-responsive">
-
-                <table class="inventory-table tabla-reporte">
+                <table class="inventory-table rep-tabla" id="tablaDetalleReporte">
 
                     <thead>
-
                         <tr>
-
                             <th>Fecha</th>
                             <th>Cliente</th>
                             <th>Sucursal</th>
@@ -372,13 +278,10 @@
                             <th>Producto</th>
                             <th>Color</th>
                             <th>Talla</th>
-                            <th>Cantidad</th>
-                            <th>Subtotal</th>
-
+                            <th class="rep-derecha">Cant.</th>
+                            <th class="rep-derecha">Subtotal</th>
                         </tr>
-
                     </thead>
-
 
                     <tbody id="tablaReporte">
                     </tbody>
@@ -390,39 +293,34 @@
         </section>
 
 
-        <section class="grafico-card">
+        <!-- ========================= -->
+        <!-- STOCK CRÍTICO -->
+        <!-- ========================= -->
 
-            <div class="reporte-seccion-header">
+        <section class="rep-panel rep-panel-separado" id="seccionStockCritico">
+
+            <div class="rep-panel-encabezado">
                 <div>
-                    <h2>
-                        Stock crítico
-                    </h2>
-                    <p>
-                        Variantes cuyo stock actual alcanzó o bajó del mínimo configurado.
-                    </p>
+                    <h2>Stock crítico</h2>
+                    <p>Variantes cuyo stock actual alcanzó o bajó del mínimo configurado.</p>
                 </div>
+                <a href="inventario.html" class="rep-enlace">Ir a Inventario →</a>
             </div>
-
 
             <div class="tabla-responsive">
 
-                <table class="inventory-table tabla-reporte">
+                <table class="inventory-table rep-tabla">
 
                     <thead>
-
                         <tr>
-
                             <th>Producto</th>
                             <th>Color</th>
                             <th>Talla</th>
                             <th>Sucursal</th>
                             <th>Stock actual</th>
                             <th>Stock mínimo</th>
-
                         </tr>
-
                     </thead>
-
 
                     <tbody id="tablaStockCritico">
                     </tbody>
@@ -436,26 +334,17 @@
     </main>
 
 
-    <script
-        src="https://cdn.jsdelivr.net/npm/chart.js"
-    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/jspdf@4.1.0/dist/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/jspdf-autotable@5.0.8/dist/jspdf.plugin.autotable.min.js"></script>
 
-    <script
-        src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
-    ></script>
-
-    <script
-        src="https://unpkg.com/jspdf@4.1.0/dist/jspdf.umd.min.js"
-    ></script>
-
-    <script
-        src="https://unpkg.com/jspdf-autotable@5.0.8/dist/jspdf.plugin.autotable.min.js"
-    ></script>
-
+    <script src="js/marca.js"></script>
+    <script src="js/marco.js"></script>
+    <div id="bc-listo" hidden></div>
     <script src="js/reportes.js"></script>
+    <script src="js/reportes-ui.js"></script>
     <script src="js/sesion.js"></script>
 
-
 </body>
-
 </html>

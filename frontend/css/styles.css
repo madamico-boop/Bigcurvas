@@ -13,9 +13,9 @@
 }
 
 :root {
-    --color-principal: #b84f72;
-    --color-principal-hover: #9f3f60;
-    --color-principal-suave: #f8e9ef;
+    --color-principal: #e0567a;
+    --color-principal-hover: #c8466a;
+    --color-principal-suave: #fde8ee;
 
     --color-fondo: #f7f5f6;
     --color-sidebar: #ffffff;
@@ -132,7 +132,7 @@ textarea:focus {
 
     box-shadow:
         0 0 0 3px
-        rgba(184, 79, 114, 0.12);
+        rgba(224, 86, 122, 0.12);
 }
 
 
@@ -176,7 +176,7 @@ button:hover {
 
     box-shadow:
         0 3px 9px
-        rgba(184, 79, 114, 0.18);
+        rgba(224, 86, 122, 0.18);
 }
 
 

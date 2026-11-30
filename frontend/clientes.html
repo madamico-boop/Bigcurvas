@@ -7,6 +7,14 @@
     <title>Clientes | Bigcurvas</title>
 
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/clientes.css">
+    <!-- No dibujar la página hasta que js/marco.js arme el diseño (ver #bc-listo) -->
+    <link rel="expect" href="#bc-listo" blocking="render">
+    <link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/tema.css">
 </head>
 
 <body class="dashboard-body">
@@ -28,285 +36,108 @@
     </aside>
 
 
-    <main class="dashboard">
+    <main class="dashboard cli">
 
-        <h1>Clientes</h1>
-        <p>Registro y administración de clientes de Bigcurvas.</p>
+        <!-- ========================= -->
+        <!-- ENCABEZADO -->
+        <!-- ========================= -->
 
+        <header class="cli-encabezado">
 
-        <section class="cliente-form-card">
-
-            <div class="cliente-form-header">
-                <div>
-                    <h2>Agregar cliente</h2>
-                    <p>El nombre es obligatorio. Los demás datos son opcionales.</p>
-                </div>
+            <div>
+                <h1>Clientes</h1>
+                <p class="cli-subtitulo">Registro y administración de las clientas y clientes de Bigcurvas.</p>
             </div>
 
-            <form id="clienteForm">
+            <button type="button" id="abrirNuevoCliente" class="cli-boton-principal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Nuevo cliente
+            </button>
 
-                <div class="cliente-form-grid">
+        </header>
 
-                    <div>
-                        <label for="nombreCliente">
-                            Nombre *
-                        </label>
 
-                        <input
-                            type="text"
-                            id="nombreCliente"
-                            maxlength="100"
-                            autocomplete="name"
-                            required
-                        >
-                    </div>
+        <!-- ========================= -->
+        <!-- RESUMEN -->
+        <!-- ========================= -->
 
-                    <div>
-                        <label for="rutCliente">
-                            RUT
-                        </label>
+        <section class="cli-resumen">
 
-                        <input
-                            type="text"
-                            id="rutCliente"
-                            maxlength="12"
-                            placeholder="Ej: 123456789"
-                            title="Puedes escribir el RUT sin puntos ni guion"
-                            autocomplete="off"
-                        >
-                    </div>
+            <button type="button" class="cli-kpi" data-estado="">
+                <span class="cli-kpi-icono cli-icono-rosa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <span class="cli-kpi-texto">
+                    <span class="cli-kpi-titulo">Clientes</span>
+                    <strong id="kpiTotalClientes">0</strong>
+                </span>
+            </button>
 
-                    <div>
-                        <label for="telefonoCliente">
-                            Teléfono
-                        </label>
+            <button type="button" class="cli-kpi" data-estado="activo">
+                <span class="cli-kpi-icono cli-icono-verde">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+                <span class="cli-kpi-texto">
+                    <span class="cli-kpi-titulo">Activos</span>
+                    <strong id="kpiClientesActivos">0</strong>
+                </span>
+            </button>
 
-                        <input
-                            type="tel"
-                            id="telefonoCliente"
-                            maxlength="30"
-                            placeholder="Ej: +56 9 1234 5678"
-                            autocomplete="tel"
-                        >
-                    </div>
+            <button type="button" class="cli-kpi" data-estado="inactivo">
+                <span class="cli-kpi-icono cli-icono-gris">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>
+                </span>
+                <span class="cli-kpi-texto">
+                    <span class="cli-kpi-titulo">Inactivos</span>
+                    <strong id="kpiClientesInactivos">0</strong>
+                </span>
+            </button>
 
-                    <div>
-                        <label for="correoCliente">
-                            Correo
-                        </label>
-
-                        <input
-                            type="email"
-                            id="correoCliente"
-                            maxlength="120"
-                            placeholder="Ej: cliente@correo.cl"
-                            autocomplete="email"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="direccionCliente">
-                            Dirección
-                        </label>
-
-                        <input
-                            type="text"
-                            id="direccionCliente"
-                            maxlength="150"
-                            autocomplete="street-address"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="comunaCliente">
-                            Comuna
-                        </label>
-
-                        <input
-                            type="text"
-                            id="comunaCliente"
-                            maxlength="80"
-                            autocomplete="address-level2"
-                        >
-                    </div>
-
-                </div>
-
-                <div class="cliente-form-acciones">
-                    <button type="submit">
-                        Agregar cliente
-                    </button>
-                </div>
-
-            </form>
-
-            <p
-                id="mensajeCliente"
-                class="mensaje-formulario"
-            ></p>
+            <div class="cli-kpi cli-kpi-estatico">
+                <span class="cli-kpi-icono cli-icono-morado">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                </span>
+                <span class="cli-kpi-texto">
+                    <span class="cli-kpi-titulo">Con datos de contacto</span>
+                    <strong id="kpiClientesContacto">0</strong>
+                </span>
+            </div>
 
         </section>
 
 
-        <section
-            id="editarClienteSection"
-            class="cliente-form-card"
-            hidden
-        >
+        <!-- ========================= -->
+        <!-- FILTROS -->
+        <!-- ========================= -->
 
-            <div class="cliente-form-header">
-                <div>
-                    <h2>Editar cliente</h2>
-                    <p>Actualiza los datos del cliente seleccionado.</p>
-                </div>
-            </div>
+        <section class="filtros-clientes cli-filtros">
 
-            <form id="editarClienteForm">
-
-                <div class="cliente-form-grid">
-
-                    <div>
-                        <label for="editarNombreCliente">
-                            Nombre *
-                        </label>
-
-                        <input
-                            type="text"
-                            id="editarNombreCliente"
-                            maxlength="100"
-                            required
-                        >
-                    </div>
-
-                    <div>
-                        <label for="editarRutCliente">
-                            RUT
-                        </label>
-
-                        <input
-                            type="text"
-                            id="editarRutCliente"
-                            maxlength="12"
-                            placeholder="Ej: 123456789"
-                            title="Puedes escribir el RUT sin puntos ni guion"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="editarTelefonoCliente">
-                            Teléfono
-                        </label>
-
-                        <input
-                            type="tel"
-                            id="editarTelefonoCliente"
-                            maxlength="30"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="editarCorreoCliente">
-                            Correo
-                        </label>
-
-                        <input
-                            type="email"
-                            id="editarCorreoCliente"
-                            maxlength="120"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="editarDireccionCliente">
-                            Dirección
-                        </label>
-
-                        <input
-                            type="text"
-                            id="editarDireccionCliente"
-                            maxlength="150"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="editarComunaCliente">
-                            Comuna
-                        </label>
-
-                        <input
-                            type="text"
-                            id="editarComunaCliente"
-                            maxlength="80"
-                        >
-                    </div>
-
-                </div>
-
-                <div class="cliente-form-acciones">
-                    <button type="submit">
-                        Guardar cambios
-                    </button>
-
-                    <button
-                        type="button"
-                        id="cancelarCliente"
-                        class="boton-secundario"
+            <div class="campo-filtro campo-filtro-busqueda cli-campo">
+                <label for="buscarCliente">Buscar cliente</label>
+                <div class="cli-input-icono">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input
+                        type="search"
+                        id="buscarCliente"
+                        placeholder="Nombre, RUT, teléfono, correo o comuna"
+                        autocomplete="off"
                     >
-                        Cancelar
-                    </button>
                 </div>
-
-            </form>
-
-            <p
-                id="mensajeEdicionCliente"
-                class="mensaje-formulario"
-            ></p>
-
-        </section>
-
-
-        <section class="filtros-clientes">
-
-            <div class="campo-filtro campo-filtro-busqueda">
-
-                <label for="buscarCliente">
-                    Buscar cliente
-                </label>
-
-                <input
-                    type="search"
-                    id="buscarCliente"
-                    placeholder="Nombre, RUT, teléfono, correo o comuna"
-                    autocomplete="off"
-                >
-
             </div>
 
-            <div class="campo-filtro">
-
-                <label for="filtroEstadoCliente">
-                    Estado
-                </label>
-
+            <div class="campo-filtro cli-campo">
+                <label for="filtroEstadoCliente">Estado</label>
                 <select id="filtroEstadoCliente">
-                    <option value="">
-                        Todos
-                    </option>
-                    <option value="activo">
-                        Activos
-                    </option>
-                    <option value="inactivo">
-                        Inactivos
-                    </option>
+                    <option value="">Todos</option>
+                    <option value="activo">Activos</option>
+                    <option value="inactivo">Inactivos</option>
                 </select>
-
             </div>
 
             <button
                 type="button"
                 id="limpiarFiltrosClientes"
-                class="boton-secundario"
+                class="boton-secundario cli-boton-limpiar"
             >
                 Limpiar filtros
             </button>
@@ -314,44 +145,202 @@
         </section>
 
 
-        <div class="encabezado-listado-clientes">
+        <!-- ========================= -->
+        <!-- LISTADO -->
+        <!-- ========================= -->
 
-            <div>
+        <section class="cli-panel">
+
+            <div class="cli-panel-encabezado">
                 <h2>Clientes registrados</h2>
-                <p id="contadorClientes">
-                    0 clientes
-                </p>
+                <p id="contadorClientes" class="cli-contador">0 clientes</p>
             </div>
 
-        </div>
+            <div class="tabla-responsive">
 
+                <table class="inventory-table tabla-clientes cli-tabla">
 
-        <div class="tabla-responsive">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>RUT</th>
+                            <th>Teléfono</th>
+                            <th>Correo</th>
+                            <th>Comuna</th>
+                            <th>Estado</th>
+                            <th class="cli-derecha">Acciones</th>
+                        </tr>
+                    </thead>
 
-            <table class="inventory-table tabla-clientes">
+                    <tbody id="tablaClientes">
+                    </tbody>
 
-                <thead>
-                    <tr>
-                        <th>Nombre</th>
-                        <th>RUT</th>
-                        <th>Teléfono</th>
-                        <th>Correo</th>
-                        <th>Comuna</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
+                </table>
 
-                <tbody id="tablaClientes">
-                </tbody>
+            </div>
 
-            </table>
-
-        </div>
+        </section>
 
     </main>
 
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: NUEVO CLIENTE                                   -->
+    <!-- ======================================================= -->
+
+    <div id="modalNuevoCliente" class="cli-modal-fondo" hidden>
+
+        <div class="cli-modal" role="dialog" aria-modal="true" aria-labelledby="tituloNuevoCliente">
+
+            <div class="cli-modal-encabezado">
+                <div>
+                    <h2 id="tituloNuevoCliente">Nuevo cliente</h2>
+                    <p>Solo el nombre es obligatorio. Los demás datos son opcionales.</p>
+                </div>
+                <button type="button" class="cli-modal-cerrar" data-cerrar="modalNuevoCliente" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="clienteForm" class="cli-form">
+
+                <fieldset class="cli-grupo">
+                    <legend>Datos personales</legend>
+                    <div class="cli-dos-columnas">
+                        <div class="cli-campo-form">
+                            <label for="nombreCliente">Nombre <span class="cli-requerido">*</span></label>
+                            <input type="text" id="nombreCliente" maxlength="100" autocomplete="name" placeholder="Ej: Sofía Martínez" required>
+                        </div>
+                        <div class="cli-campo-form">
+                            <label for="rutCliente">RUT</label>
+                            <input type="text" id="rutCliente" maxlength="12" placeholder="Ej: 123456789" title="Puedes escribir el RUT sin puntos ni guion" autocomplete="off">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cli-grupo">
+                    <legend>Contacto</legend>
+                    <div class="cli-dos-columnas">
+                        <div class="cli-campo-form">
+                            <label for="telefonoCliente">Teléfono</label>
+                            <input type="tel" id="telefonoCliente" maxlength="30" placeholder="Ej: +56 9 1234 5678" autocomplete="tel">
+                        </div>
+                        <div class="cli-campo-form">
+                            <label for="correoCliente">Correo</label>
+                            <input type="email" id="correoCliente" maxlength="120" placeholder="Ej: cliente@correo.cl" autocomplete="email">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cli-grupo">
+                    <legend>Dirección</legend>
+                    <div class="cli-dos-columnas cli-columnas-direccion">
+                        <div class="cli-campo-form">
+                            <label for="direccionCliente">Dirección</label>
+                            <input type="text" id="direccionCliente" maxlength="150" autocomplete="street-address" placeholder="Calle y número">
+                        </div>
+                        <div class="cli-campo-form">
+                            <label for="comunaCliente">Comuna</label>
+                            <input type="text" id="comunaCliente" maxlength="80" autocomplete="address-level2" placeholder="Ej: Rancagua">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <p id="mensajeCliente" class="mensaje-formulario cli-mensaje" role="alert"></p>
+
+                <div class="cli-modal-acciones">
+                    <button type="button" class="cli-boton-cancelar" data-cerrar="modalNuevoCliente">Cancelar</button>
+                    <button type="submit" class="cli-boton-guardar">Agregar cliente</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================================= -->
+    <!-- VENTANA: EDITAR CLIENTE                                  -->
+    <!-- ======================================================= -->
+
+    <section id="editarClienteSection" class="cli-modal-fondo" hidden>
+
+        <div class="cli-modal" role="dialog" aria-modal="true" aria-labelledby="tituloEditarCliente">
+
+            <div class="cli-modal-encabezado">
+                <div>
+                    <h2 id="tituloEditarCliente">Editar cliente</h2>
+                    <p>Actualiza los datos del cliente seleccionado.</p>
+                </div>
+                <button type="button" class="cli-modal-cerrar" data-click="cancelarCliente" aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="editarClienteForm" class="cli-form">
+
+                <fieldset class="cli-grupo">
+                    <legend>Datos personales</legend>
+                    <div class="cli-dos-columnas">
+                        <div class="cli-campo-form">
+                            <label for="editarNombreCliente">Nombre <span class="cli-requerido">*</span></label>
+                            <input type="text" id="editarNombreCliente" maxlength="100" required>
+                        </div>
+                        <div class="cli-campo-form">
+                            <label for="editarRutCliente">RUT</label>
+                            <input type="text" id="editarRutCliente" maxlength="12" placeholder="Ej: 123456789" title="Puedes escribir el RUT sin puntos ni guion">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cli-grupo">
+                    <legend>Contacto</legend>
+                    <div class="cli-dos-columnas">
+                        <div class="cli-campo-form">
+                            <label for="editarTelefonoCliente">Teléfono</label>
+                            <input type="tel" id="editarTelefonoCliente" maxlength="30">
+                        </div>
+                        <div class="cli-campo-form">
+                            <label for="editarCorreoCliente">Correo</label>
+                            <input type="email" id="editarCorreoCliente" maxlength="120">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cli-grupo">
+                    <legend>Dirección</legend>
+                    <div class="cli-dos-columnas cli-columnas-direccion">
+                        <div class="cli-campo-form">
+                            <label for="editarDireccionCliente">Dirección</label>
+                            <input type="text" id="editarDireccionCliente" maxlength="150">
+                        </div>
+                        <div class="cli-campo-form">
+                            <label for="editarComunaCliente">Comuna</label>
+                            <input type="text" id="editarComunaCliente" maxlength="80">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <p id="mensajeEdicionCliente" class="mensaje-formulario cli-mensaje" role="alert"></p>
+
+                <div class="cli-modal-acciones">
+                    <button type="button" id="cancelarCliente" class="cli-boton-cancelar">Cancelar</button>
+                    <button type="submit" class="cli-boton-guardar">Guardar cambios</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <script src="js/marca.js"></script>
+    <script src="js/marco.js"></script>
+    <div id="bc-listo" hidden></div>
     <script src="js/clientes.js"></script>
+    <script src="js/clientes-ui.js"></script>
     <script src="js/sesion.js"></script>
 
 </body>

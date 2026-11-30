@@ -375,9 +375,9 @@ function cargarCategoriasFiltroProductos() {
 function aplicarFiltrosProductos() {
 
     const texto =
-        buscarProducto.value
-            .trim()
-            .toLowerCase();
+        textoBusqueda(
+            buscarProducto.value
+        );
 
     const categoria =
         filtroCategoriaProducto.value;
@@ -391,8 +391,7 @@ function aplicarFiltrosProductos() {
 
                 const coincideTexto =
                     !texto ||
-                    String(producto.nombre)
-                        .toLowerCase()
+                    textoBusqueda(producto.nombre)
                         .includes(texto);
 
                 const coincideCategoria =
@@ -712,9 +711,27 @@ function mostrarProductos(productos) {
 
         }
 
+        // Foto + nombre. El administrador puede tocar la foto para cambiarla.
+        const foto =
+            htmlFotoProducto(
+                producto.id_producto,
+                producto.imagen_version,
+                producto.nombre,
+                admin ? 'bc-foto-subir' : ''
+            );
+
         fila.innerHTML =
             '<td>' +
-                escaparHtml(producto.nombre) +
+                '<span class="bc-con-foto">' +
+                    (
+                        admin
+                            ? '<button type="button" class="pro-foto-boton" title="' +
+                                (producto.imagen_version ? 'Cambiar foto' : 'Agregar foto') +
+                              '">' + foto + '</button>'
+                            : foto
+                    ) +
+                    '<span>' + escaparHtml(producto.nombre) + '</span>' +
+                '</span>' +
             '</td>' +
             '<td>' +
                 escaparHtml(producto.categoria) +
@@ -799,6 +816,10 @@ function mostrarProductos(productos) {
                 editarProductoSection.hidden =
                     false;
 
+                mostrarFotoEdicion(
+                    producto
+                );
+
                 mensajeEdicion.textContent =
                     '';
 
@@ -809,6 +830,20 @@ function mostrarProductos(productos) {
 
             }
         );
+
+        const botonFoto =
+            fila.querySelector(
+                '.pro-foto-boton'
+            );
+
+        if (botonFoto) {
+
+            botonFoto.addEventListener(
+                'click',
+                () => botonEditar.click()
+            );
+
+        }
 
         botonEstado.addEventListener(
             'click',
@@ -1297,7 +1332,29 @@ productoForm.addEventListener(
 
             if (respuesta.ok) {
 
+                // Si se eligió una foto, se sube al producto recién creado
+                if (fotoNuevoPendiente && resultado.producto) {
+
+                    const subida =
+                        await subirFotoProducto(
+                            resultado.producto.id_producto,
+                            fotoNuevoPendiente
+                        );
+
+                    if (!subida.ok) {
+
+                        mensajeProducto.textContent =
+                            resultado.mensaje +
+                            ', pero la foto no se pudo guardar: ' +
+                            subida.mensaje;
+
+                    }
+
+                }
+
                 productoForm.reset();
+
+                limpiarFotoNuevo();
 
                 await cargarProductos();
 
@@ -1679,3 +1736,279 @@ async function iniciar() {
 
 
 iniciar();
+
+// =====================================
+// FOTOS DE PRODUCTOS
+// El navegador achica la foto (máx. 800 px) y la comprime
+// antes de enviarla, para que pese poco en la base de datos.
+// =====================================
+
+const LADO_MAXIMO_FOTO = 800;
+
+const fotoNuevoVista = document.getElementById('fotoNuevoVista');
+const fotoNuevoArchivo = document.getElementById('fotoNuevoArchivo');
+const fotoNuevoElegir = document.getElementById('fotoNuevoElegir');
+const fotoNuevoQuitar = document.getElementById('fotoNuevoQuitar');
+const fotoNuevoMensaje = document.getElementById('fotoNuevoMensaje');
+
+const fotoEditarVista = document.getElementById('fotoEditarVista');
+const fotoEditarArchivo = document.getElementById('fotoEditarArchivo');
+const fotoEditarElegir = document.getElementById('fotoEditarElegir');
+const fotoEditarQuitar = document.getElementById('fotoEditarQuitar');
+const fotoEditarMensaje = document.getElementById('fotoEditarMensaje');
+
+// Foto elegida en "Nuevo producto" (se sube después de crearlo)
+let fotoNuevoPendiente = null;
+
+// Producto abierto en "Editar producto"
+let productoFotoActual = null;
+
+
+function canvasABlob(canvas, tipo, calidad) {
+    return new Promise(resolve => canvas.toBlob(resolve, tipo, calidad));
+}
+
+function blobADataUrl(blob) {
+    return new Promise((resolve, reject) => {
+        const lector = new FileReader();
+        lector.onload = () => resolve(lector.result);
+        lector.onerror = () => reject(lector.error);
+        lector.readAsDataURL(blob);
+    });
+}
+
+// Devuelve la foto lista para enviar (data URL WebP o JPEG)
+async function prepararFoto(archivo) {
+
+    if (!archivo || !archivo.type.startsWith('image/') || archivo.type === 'image/svg+xml') {
+        throw new Error('Elige un archivo de imagen (JPG, PNG o WebP)');
+    }
+
+    if (archivo.size > 20 * 1024 * 1024) {
+        throw new Error('La foto pesa más de 20 MB');
+    }
+
+    let imagen;
+
+    try {
+        imagen = await createImageBitmap(archivo);
+    } catch (error) {
+        throw new Error('No se pudo leer la foto. Prueba con una en formato JPG o PNG');
+    }
+
+    const escala = Math.min(1, LADO_MAXIMO_FOTO / Math.max(imagen.width, imagen.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(imagen.width * escala));
+    canvas.height = Math.max(1, Math.round(imagen.height * escala));
+
+    const contexto = canvas.getContext('2d');
+    // Fondo blanco por si la imagen tiene transparencia (PNG)
+    contexto.fillStyle = '#ffffff';
+    contexto.fillRect(0, 0, canvas.width, canvas.height);
+    contexto.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+    imagen.close();
+
+    let blob = await canvasABlob(canvas, 'image/webp', 0.85);
+
+    // Navegadores sin WebP: se usa JPEG
+    if (!blob || blob.type !== 'image/webp') {
+        blob = await canvasABlob(canvas, 'image/jpeg', 0.85);
+    }
+
+    // Por si quedó muy pesada, se baja la calidad
+    if (blob.size > 1.5 * 1024 * 1024) {
+        blob = await canvasABlob(canvas, 'image/jpeg', 0.7);
+    }
+
+    return blobADataUrl(blob);
+
+}
+
+
+async function subirFotoProducto(idProducto, dataUrl) {
+
+    try {
+
+        const respuesta = await fetch('/api/productos/' + idProducto + '/imagen', {
+            method: 'PUT',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imagen: dataUrl })
+        });
+
+        const datos = await respuesta.json().catch(() => ({}));
+
+        return {
+            ok: respuesta.ok,
+            mensaje: datos.mensaje || (respuesta.ok ? 'Foto guardada' : 'No se pudo guardar la foto'),
+            version: datos.imagen_version
+        };
+
+    } catch (error) {
+
+        console.error('Error al subir foto:', error);
+        return { ok: false, mensaje: 'No se pudo conectar con el servidor' };
+
+    }
+
+}
+
+
+function vistaPreviaHtml(src, nombre) {
+    return src
+        ? '<img class="bc-foto" src="' + escaparHtml(src) + '" alt="">'
+        : htmlFotoProducto(null, null, nombre || '', 'bc-foto-subir');
+}
+
+
+// ---------- Nuevo producto ----------
+
+function limpiarFotoNuevo() {
+    fotoNuevoPendiente = null;
+    fotoNuevoArchivo.value = '';
+    fotoNuevoVista.innerHTML = vistaPreviaHtml(null, '+');
+    fotoNuevoQuitar.hidden = true;
+    fotoNuevoElegir.textContent = 'Elegir foto';
+    fotoNuevoMensaje.textContent = '';
+}
+
+fotoNuevoElegir.addEventListener('click', () => fotoNuevoArchivo.click());
+
+fotoNuevoArchivo.addEventListener('change', async () => {
+
+    const archivo = fotoNuevoArchivo.files[0];
+    if (!archivo) return;
+
+    fotoNuevoMensaje.textContent = 'Preparando foto…';
+
+    try {
+        fotoNuevoPendiente = await prepararFoto(archivo);
+        fotoNuevoVista.innerHTML = vistaPreviaHtml(fotoNuevoPendiente);
+        fotoNuevoQuitar.hidden = false;
+        fotoNuevoElegir.textContent = 'Cambiar foto';
+        fotoNuevoMensaje.textContent = 'Se guardará al agregar el producto.';
+    } catch (error) {
+        limpiarFotoNuevo();
+        fotoNuevoMensaje.textContent = error.message;
+    }
+
+});
+
+fotoNuevoQuitar.addEventListener('click', limpiarFotoNuevo);
+
+
+// ---------- Editar producto ----------
+
+function mostrarFotoEdicion(producto) {
+
+    productoFotoActual = producto;
+    fotoEditarArchivo.value = '';
+    fotoEditarMensaje.textContent = '';
+
+    const tieneFoto = !!producto.imagen_version;
+
+    fotoEditarVista.innerHTML =
+        htmlFotoProducto(producto.id_producto, producto.imagen_version, producto.nombre, 'bc-foto-subir');
+
+    fotoEditarQuitar.hidden = !tieneFoto;
+    fotoEditarElegir.textContent = tieneFoto ? 'Cambiar foto' : 'Subir foto';
+
+}
+
+// Actualiza la foto en la lista sin recargar toda la página
+function actualizarVersionFoto(idProducto, version) {
+
+    const producto = productosCompletos.find(p => p.id_producto === idProducto);
+    if (producto) producto.imagen_version = version || null;
+
+    if (productoFotoActual && productoFotoActual.id_producto === idProducto) {
+        productoFotoActual.imagen_version = version || null;
+        mostrarFotoEdicion(productoFotoActual);
+    }
+
+    aplicarFiltrosProductos();
+
+}
+
+fotoEditarElegir.addEventListener('click', () => fotoEditarArchivo.click());
+
+fotoEditarArchivo.addEventListener('change', async () => {
+
+    const archivo = fotoEditarArchivo.files[0];
+    if (!archivo || !productoFotoActual) return;
+
+    const producto = productoFotoActual;
+
+    fotoEditarElegir.disabled = true;
+    fotoEditarMensaje.textContent = 'Subiendo foto…';
+
+    try {
+
+        const dataUrl = await prepararFoto(archivo);
+        fotoEditarVista.innerHTML = vistaPreviaHtml(dataUrl);
+
+        const resultado = await subirFotoProducto(producto.id_producto, dataUrl);
+
+        if (!resultado.ok) {
+            mostrarFotoEdicion(producto);
+            fotoEditarMensaje.textContent = resultado.mensaje;
+            return;
+        }
+
+        actualizarVersionFoto(producto.id_producto, resultado.version);
+        fotoEditarMensaje.textContent = 'Foto guardada ✓';
+
+    } catch (error) {
+
+        mostrarFotoEdicion(producto);
+        fotoEditarMensaje.textContent = error.message;
+
+    } finally {
+
+        fotoEditarElegir.disabled = false;
+        fotoEditarArchivo.value = '';
+
+    }
+
+});
+
+fotoEditarQuitar.addEventListener('click', async () => {
+
+    const producto = productoFotoActual;
+    if (!producto) return;
+
+    if (!confirm('¿Quitar la foto de ' + producto.nombre + '?')) return;
+
+    fotoEditarQuitar.disabled = true;
+
+    try {
+
+        const respuesta = await fetch('/api/productos/' + producto.id_producto + '/imagen', {
+            method: 'DELETE',
+            credentials: 'include'
+        });
+
+        const datos = await respuesta.json().catch(() => ({}));
+
+        if (!respuesta.ok) {
+            fotoEditarMensaje.textContent = datos.mensaje || 'No se pudo quitar la foto';
+            return;
+        }
+
+        actualizarVersionFoto(producto.id_producto, null);
+        fotoEditarMensaje.textContent = 'Foto eliminada';
+
+    } catch (error) {
+
+        console.error('Error al quitar foto:', error);
+        fotoEditarMensaje.textContent = 'No se pudo conectar con el servidor';
+
+    } finally {
+
+        fotoEditarQuitar.disabled = false;
+
+    }
+
+});
+
+limpiarFotoNuevo();
