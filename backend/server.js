@@ -4189,6 +4189,10 @@ app.put('/api/ventas/:id/pago',requiereAutenticacion, async (req, res) => {
             WHERE id_venta = $1
                 AND estado_pago = 'Pendiente'
                 AND anulada = FALSE
+                AND (
+                    $3 = 'administrador'
+                    OR id_usuario = $4
+                )
             RETURNING
                 id_venta,
                 estado_pago,
@@ -4196,13 +4200,15 @@ app.put('/api/ventas/:id/pago',requiereAutenticacion, async (req, res) => {
                 metodo_pago
         `, [
             idVenta,
-            metodoPago
+            metodoPago,
+            req.session.usuario.rol,
+            req.session.usuario.id_usuario
         ]);
 
         if (resultado.rowCount === 0) {
 
             const existe = await pool.query(
-                'SELECT estado_pago, anulada FROM ventas WHERE id_venta = $1',
+                'SELECT id_usuario, estado_pago, anulada FROM ventas WHERE id_venta = $1',
                 [idVenta]
             );
 
@@ -4210,6 +4216,18 @@ app.put('/api/ventas/:id/pago',requiereAutenticacion, async (req, res) => {
 
                 return res.status(404).json({
                     mensaje: 'La venta no existe'
+                });
+
+            }
+
+            if (
+                req.session.usuario.rol !== 'administrador' &&
+                Number(existe.rows[0].id_usuario) !==
+                    Number(req.session.usuario.id_usuario)
+            ) {
+
+                return res.status(403).json({
+                    mensaje: 'Solo puedes marcar como pagadas las ventas registradas por ti'
                 });
 
             }
