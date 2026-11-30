@@ -1837,6 +1837,8 @@ app.post('/api/ventas', requiereAutenticacion, async (req, res) => {
 
         const productosValidados = [];
 
+        let subtotal = 0;
+        let montoDescuento = 0;
         let total = 0;
 
 
@@ -1953,6 +1955,12 @@ app.post('/api/ventas', requiereAutenticacion, async (req, res) => {
             }
 
 
+            subtotal +=
+                brutoLinea;
+
+            montoDescuento +=
+                descuentoLinea;
+
             total +=
                 brutoLinea -
                 descuentoLinea;
@@ -1991,16 +1999,13 @@ app.post('/api/ventas', requiereAutenticacion, async (req, res) => {
 
         // ============================
         // TOTAL
-        // Solo hay descuentos por prenda (ya restados en "total").
-        // El descuento a toda la venta se eliminó: se guarda en 0.
+        // subtotal = precio bruto antes de descuentos por prenda.
+        // descuento_monto = suma de descuentos por prenda.
+        // total = monto final a cobrar.
+        // No existe descuento general sobre toda la venta.
         // ============================
 
-        const subtotal =
-            total;
-
         const porcentajeDescuento = 0;
-
-        const montoDescuento = 0;
 
 
         // ============================
