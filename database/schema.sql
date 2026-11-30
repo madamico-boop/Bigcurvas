@@ -157,8 +157,9 @@ CREATE TABLE IF NOT EXISTS ventas (
     canal VARCHAR(50) NOT NULL,
     estado_pago VARCHAR(50),
 
-    -- subtotal = suma de las prendas (ya con su descuento individual)
-    -- total = subtotal - descuento a toda la venta
+    -- subtotal = suma bruta de las prendas antes de descuentos
+    -- descuento_monto = suma de descuentos aplicados por prenda
+    -- total = subtotal - descuento_monto
     subtotal NUMERIC(10, 2) NOT NULL DEFAULT 0,
     descuento_porcentaje NUMERIC(5, 2) NOT NULL DEFAULT 0,
     descuento_monto NUMERIC(10, 2) NOT NULL DEFAULT 0,
@@ -266,16 +267,22 @@ CREATE INDEX IF NOT EXISTS idx_detalle_venta_venta
 CREATE INDEX IF NOT EXISTS idx_detalle_venta_variante
     ON detalle_venta (id_variante);
 
--- Ventas antiguas sin subtotal guardado: se calcula desde sus productos
+-- Normaliza subtotal y descuentos desde el detalle de cada venta.
+-- Es idempotente y mantiene el modelo: bruto - descuentos por prenda = total.
 UPDATE ventas v
-SET subtotal = d.suma
+SET
+    subtotal = d.subtotal_bruto,
+    descuento_porcentaje = 0,
+    descuento_monto = d.descuentos
 FROM (
-    SELECT id_venta, SUM(cantidad * precio_unitario - descuento_monto) AS suma
+    SELECT
+        id_venta,
+        SUM(cantidad * precio_unitario) AS subtotal_bruto,
+        SUM(descuento_monto) AS descuentos
     FROM detalle_venta
     GROUP BY id_venta
 ) d
-WHERE d.id_venta = v.id_venta
-  AND v.subtotal = 0;
+WHERE d.id_venta = v.id_venta;
 
 -- Ventas pagadas antiguas sin fecha de pago: se usa la fecha de la venta
 UPDATE ventas
